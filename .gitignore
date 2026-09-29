@@ -1,0 +1,38 @@
+# Python environments and caches
+.venv/
+venv/
+scraper-env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Secrets and machine-specific settings
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+
+# Generated legal corpora and retrieval indexes
+/outputs/la-legal-scraper/data/
+/work/
+/indexes/
+/vector_store/
+/artifacts/
+
+# Model and training outputs
+/models/
+/checkpoints/
+/adapters/
+*.safetensors
+*.gguf
+*.ckpt
+*.pt
+*.pth
+
+# Temporary and operating-system files
+*.tmp
+*.log
+Thumbs.db
+.DS_Store
