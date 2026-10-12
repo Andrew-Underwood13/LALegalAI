@@ -1,0 +1,80 @@
+{
+  "status": "passed_with_warnings",
+  "total_records": 73852,
+  "severity_counts": {
+    "warning": 8
+  },
+  "finding_code_counts": {
+    "citation_only_section": 8
+  },
+  "corpora": {
+    "constitution": {
+      "path": "data\\constitution.jsonl",
+      "file_size_bytes": 717855,
+      "file_sha256": "b6655af4a24fd4b5c494a031b84d7387151b345eef2b8dab93850836a9492022",
+      "record_count": 337,
+      "unit_type_counts": {
+        "section": 337
+      },
+      "text_length_characters": {
+        "minimum": 93,
+        "p10": 208,
+        "median": 604,
+        "p90": 3166,
+        "maximum": 36410
+      },
+      "text_marker_counts": {
+        "adjacent_repeated_lines": 1,
+        "session_banner": 1
+      }
+    },
+    "revised_statutes": {
+      "path": "data\\revised_statutes.jsonl",
+      "file_size_bytes": 108766169,
+      "file_sha256": "4998fa19a33e53ec092b910f83ef03ebd786ab66b4cfc682017f005be70f6a8f",
+      "record_count": 46416,
+      "unit_type_counts": {
+        "front_matter": 60,
+        "section": 46356
+      },
+      "text_length_characters": {
+        "minimum": 10,
+        "p10": 73,
+        "median": 818,
+        "p90": 3958,
+        "maximum": 93274
+      },
+      "text_marker_counts": {
+        "adjacent_repeated_lines": 25,
+        "session_banner": 195,
+        "short_complete_sections": 5,
+        "short_disposition_sections": 5926
+      }
+    },
+    "administrative_code": {
+      "path": "data\\administrative_code.jsonl",
+      "file_size_bytes": 99408159,
+      "file_sha256": "c17d7310cbdea68e805b71c998d132243a5ed3d241c154738bbfbb89a6840053",
+      "record_count": 27099,
+      "unit_type_counts": {
+        "front_matter": 425,
+        "section": 26674
+      },
+      "text_length_characters": {
+        "minimum": 6,
+        "p10": 478,
+        "median": 1360,
+        "p90": 5627,
+        "maximum": 1964995
+      },
+      "text_marker_counts": {
+        "adjacent_repeated_lines": 40,
+        "session_banner": 249,
+        "short_disposition_sections": 168,
+        "structured_tables": 2478
+      }
+    }
+  },
+  "manual_review_sample_count": 45,
+  "manual_review_instructions": "Open each source_url and compare citation, heading, full provision text, and hierarchy. Enter yes/no in the four comparison columns, set review_status to pass or fail, and explain every failure in review_notes."
+}

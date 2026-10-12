@@ -27,6 +27,8 @@ Generated corpora, source caches, vector indexes, virtual environments, and mode
 
 See [the scraper documentation](outputs/la-legal-scraper/README.md) for setup and execution instructions.
 
+See [the technical decision map](TECHNICAL_DECISION_MAP.md) for the choices, validation evidence, known source limitations, and remaining decision gates through the current chunking milestone.
+
 ## Status
 
-The corpus scraper and its validation checks are implemented. Retrieval, evaluation, fine-tuning, and application components are planned work.
+Corpus scraping, validation, manual review, parser repair, and hierarchy-aware chunking are implemented. The current corpus audit reports zero errors and eight documented official-source warnings, and the chunker has produced 102,403 validated chunks from 73,852 source records. Retrieval, evaluation, fine-tuning, and application components are planned work.

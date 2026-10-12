@@ -39,7 +39,7 @@ This creates:
 ## Notes
 
 - The Legislature site itself says its law pages are updated through the 2025 First Extraordinary Session and includes a non-authoritative disclaimer. Preserve `source_url` in your RAG system so users can verify.
-- Administrative Code titles are currently published as Word `.docx` files. The scraper downloads every linked title file from the index page, extracts the document XML directly, drops the front table of contents, and writes one JSONL record per detected section with hierarchy metadata.
+- Administrative Code titles are currently published as Word `.docx` files. The scraper downloads every linked title file from the index page, extracts the document XML directly, drops the front table of contents, and writes one JSONL record per detected section with hierarchy metadata. Word tables are serialized with explicit table, row, and column labels so their relationships remain available to retrieval and model reasoning; table cells cannot be mistaken for hierarchy headings.
 - Combined Administrative Code compilations are split by the title headings inside the document, including the combined Title 35 and Title 46:XLI file.
 - Constitution and Revised Statutes records are written at the Legislature `Law.aspx` base unit, usually one constitutional section or revised statute section per record.
 - Outputs are published atomically only after validation passes. A failed source request, source with no records, conflicting duplicate citation, unexpectedly small source index, or badly degraded section recognition fails the run and removes that corpus's final JSONL rather than leaving a partial file.
@@ -61,3 +61,47 @@ For faster full runs, use:
 ```
 
 If a source starts timing out or returning errors, rerun with `--delay 0.25` or fewer workers. Cached files are reused, so a rerun is usually much faster.
+
+## Content audit
+
+After all three corpora pass scraper validation, run the offline text audit:
+
+```powershell
+.\.venv\Scripts\python audit_corpus.py --data-dir data --output-dir reports\corpus-audit
+```
+
+The audit verifies JSON structure, official source domains, stored text hashes, stable record IDs, section metadata, suspicious extraction markers, and text-length outliers. It does not alter the corpus. It creates:
+
+- `reports\corpus-audit\audit_summary.json`: counts, corpus hashes, text-length statistics, and audit status.
+- `reports\corpus-audit\audit_findings.jsonl`: individual errors and warnings requiring investigation.
+- `reports\corpus-audit\manual_review_sample.csv`: a 45-record, hierarchy-stratified sample for comparison with the official source pages.
+- `reports\corpus-audit\manual_review.html`: an interactive local review page that saves progress in the browser and exports the completed review as CSV.
+
+Open `manual_review.html` in a browser. For every record, follow the official source link, compare the citation, heading, complete provision text, and hierarchy, and record the result. Export the completed review to CSV when finished. Automated checks can identify likely extraction problems, but this source comparison is what verifies that legally meaningful text was not silently omitted.
+
+When only deterministic legislative parsing or text-cleaning rules change, existing validated Constitution and Revised Statutes JSONL files can be reprocessed without revisiting tens of thousands of cached pages:
+
+```powershell
+.\.venv\Scripts\python reprocess_legislative_corpus.py --corpus all --data-dir data
+```
+
+The reprocessor requires unchanged record and source coverage, reruns full validation, and publishes atomically. Administrative Code table or hierarchy changes must still be rebuilt from the cached DOCX files.
+
+## RAG chunking
+
+Create retrieval-ready chunks only after the corpus audit passes:
+
+```powershell
+.\.venv\Scripts\python chunk_corpus.py --data-dir data
+```
+
+The chunker keeps short legal provisions intact and splits long provisions at subsection or table-row boundaries. Only an oversized individual legal paragraph falls back to a token window. Every chunk retains its citation, hierarchy, official source URL, parent record ID, exact source character span, and a compact context prefix for later BM25 and vector indexing. Front matter and official citation-only pages remain in the output for coverage accounting but are marked `retrieval_eligible: false`.
+
+Defaults are an estimated 500-token target, 750-token maximum, and 75-token overlap. They are command-line settings rather than fixed corpus assumptions. Token counts use a conservative model-independent estimate; after selecting an embedding model, confirm its tokenizer limit and rerun with adjusted settings if necessary.
+
+The command writes:
+
+- `data\chunks\legal_chunks.jsonl`: chunk records.
+- `reports\chunk-audit\chunking_manifest.json`: input hashes, configuration, coverage counts, corpus counts, output hash, and token-size distribution suitable for committing with the project.
+
+Chunking fails instead of publishing output if any source record has a gap, a span does not reproduce the exact source text, a chunk exceeds the configured maximum, or duplicate chunk IDs are found.

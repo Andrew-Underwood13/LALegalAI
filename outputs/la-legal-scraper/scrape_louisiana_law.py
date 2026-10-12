@@ -30,8 +30,10 @@ LAC_INDEX = "https://www.doa.la.gov/doa/osr/louisiana-administrative-code/"
 
 # Louisiana uses ordinary decimals, deeper decimal suffixes, and Title 10
 # UCC-style hyphens. One official citation currently contains a double period.
-RS_SECTION_PATTERN = r"\d+(?:(?:\.{1,2}|-)\d+)*"
+RS_SECTION_PATTERN = r"\d+(?:(?:\.{1,2}|-)\d+)*(?:[A-Za-z])?"
 LAC_SECTION_MARKER = "[[LAC_SECTION]] "
+LAC_TABLE_START_MARKER = "[TABLE START]"
+LAC_TABLE_END_MARKER = "[TABLE END]"
 
 DEFAULT_HEADERS = {
     "User-Agent": (
@@ -540,6 +542,8 @@ def crawl_legis(
 
 def build_legis_record(corpus: str, url: str, parent_url: str, title: str, text: str) -> dict[str, object]:
     citation = detect_citation(title, text)
+    if corpus == "revised_statutes":
+        citation = normalize_revised_statute_citation(citation)
     metadata = parse_legis_metadata(corpus, citation, title, text)
     return {
         "corpus": corpus,
@@ -594,15 +598,15 @@ def parse_legis_metadata(corpus: str, citation: str, title: str, text: str) -> d
         return metadata
 
     match = re.search(
-        rf"\bR\.?S\.?\s+(\d+):({RS_SECTION_PATTERN})(?=\b|$)",
+        rf"\bR\.?S\.?\s+(\d+):\s*({RS_SECTION_PATTERN})(?=\b|$)",
         citation,
         re.I,
     )
     if match:
         metadata["title_number"] = match.group(1)
-        metadata["section"] = f"{match.group(1)}:{match.group(2)}"
+        metadata["section"] = match.group(2)
 
-    for line in lines:
+    for index, line in enumerate(lines):
         if not metadata["chapter"] and re.match(r"^Chapter\s+\d+", line, re.I):
             metadata["chapter"] = line
             continue
@@ -616,6 +620,11 @@ def parse_legis_metadata(corpus: str, citation: str, title: str, text: str) -> d
         if heading:
             metadata["section_heading"] = heading
             break
+        if is_revised_statute_marker(line) and index + 1 < len(lines):
+            candidate = lines[index + 1]
+            if not is_revised_statute_marker(candidate) and not is_legis_hierarchy_heading(candidate):
+                metadata["section_heading"] = clean_legis_heading(candidate)
+                break
 
     if not metadata["section_heading"]:
         metadata["section_heading"] = infer_heading_after_citation(lines, citation)
@@ -623,23 +632,42 @@ def parse_legis_metadata(corpus: str, citation: str, title: str, text: str) -> d
 
 
 def revised_statute_heading_from_line(line: str, citation: str) -> str:
-    citation_pattern = re.escape(citation).replace(r"\ ", r"\s+")
-    patterns = [
-        rf"^{citation_pattern}\s*[-.]?\s*(.+)$",
-        rf"^R\.?S\.?\s*\d+:{RS_SECTION_PATTERN}\s*[-.]?\s*(.+)$",
-        rf"^\u00a7\s*{RS_SECTION_PATTERN}\.?\s*(.+)$",
-    ]
-    for pattern in patterns:
-        match = re.match(pattern, line, re.I)
-        if match:
-            return clean_legis_heading(match.group(1))
+    del citation
+    match = revised_statute_marker_match(line)
+    if match:
+        return clean_legis_heading(match.group("heading"))
     return ""
+
+
+def revised_statute_marker_match(line: str) -> re.Match[str] | None:
+    return re.match(
+        rf"^(?:\u00a7\s*|R\.?S\.?\s*\d+:\s*)"
+        rf"(?P<section>{RS_SECTION_PATTERN})"
+        rf"(?P<delimiter>\.(?=\s|$)|\s+|$)"
+        rf"(?P<heading>.*)$",
+        line,
+        re.I,
+    )
+
+
+def is_revised_statute_marker(line: str) -> bool:
+    return revised_statute_marker_match(line) is not None
+
+
+def is_legis_hierarchy_heading(line: str) -> bool:
+    return bool(re.match(r"^(?:TITLE|CHAPTER|PART|SUBPART|SUBCHAPTER)\b", line, re.I))
 
 
 def infer_heading_after_citation(lines: list[str], citation: str) -> str:
     for index, line in enumerate(lines):
         if citation.lower() in line.lower() and index + 1 < len(lines):
-            return clean_legis_heading(lines[index + 1])
+            for candidate in lines[index + 1 :]:
+                heading = revised_statute_heading_from_line(candidate, citation)
+                if heading:
+                    return heading
+                if is_revised_statute_marker(candidate) or is_legis_hierarchy_heading(candidate):
+                    continue
+                return clean_legis_heading(candidate)
     return ""
 
 
@@ -649,7 +677,10 @@ def clean_legis_heading(heading: str) -> str:
 
 
 def extract_legis_document_text(soup: BeautifulSoup) -> str:
-    text = main_content_text(soup)
+    return clean_legis_document_text(main_content_text(soup))
+
+
+def clean_legis_document_text(text: str) -> str:
     skip_prefixes = (
         "Login",
         "Home",
@@ -672,7 +703,21 @@ def extract_legis_document_text(soup: BeautifulSoup) -> str:
         "If you experience any technical difficulties",
         "P.O. Box",
     )
-    lines = [line for line in text.splitlines() if not line.startswith(skip_prefixes)]
+    exact_boilerplate = (
+        re.compile(r"Louisiana Laws\s*-\s*Louisiana State Legislature", re.I),
+        re.compile(
+            r"\d{4}\s+(?:(?:First|Second|Third)\s+)?(?:Regular|Extraordinary)\s+Session",
+            re.I,
+        ),
+    )
+    lines = []
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith(skip_prefixes):
+            continue
+        if any(pattern.fullmatch(line) for pattern in exact_boilerplate):
+            continue
+        lines.append(line)
     return "\n".join(lines).strip()
 
 
@@ -687,8 +732,8 @@ def detect_citation(title: str, text: str) -> str:
     haystack = f"{title}\n{text[:500]}"
     patterns = [
         r"\bCONST\s+\d+\s+\d+(?:\.\d+)*(?:-[A-Za-z0-9]+)?\b",
-        rf"\bRS\s*\d+:{RS_SECTION_PATTERN}(?=\b|$)",
-        rf"\bR\.S\.\s*\d+:{RS_SECTION_PATTERN}(?=\b|$)",
+        rf"\bRS\s*\d+:\s*{RS_SECTION_PATTERN}(?=\b|$)",
+        rf"\bR\.S\.\s*\d+:\s*{RS_SECTION_PATTERN}(?=\b|$)",
         r"\bArt(?:icle)?\.?\s+[IVXLCDM\d]+(?:,\s*§\s*\d+)?\b",
         rf"\b§\s*{RS_SECTION_PATTERN}(?=\b|$)",
     ]
@@ -697,6 +742,10 @@ def detect_citation(title: str, text: str) -> str:
         if match:
             return match.group(0)
     return title
+
+
+def normalize_revised_statute_citation(citation: str) -> str:
+    return re.sub(r":\s+", ":", citation).strip()
 
 
 def lac_docx_sources(session: requests.Session, raw_dir: Path, delay: float) -> list[Source]:
@@ -822,20 +871,89 @@ def extract_docx_paragraphs(docx_bytes: bytes) -> list[str]:
     with zipfile.ZipFile(BytesIO(docx_bytes)) as archive:
         xml = archive.read("word/document.xml")
     root = ElementTree.fromstring(xml)
-    for paragraph in root.findall(".//w:p", namespace):
-        style = paragraph.find("./w:pPr/w:pStyle", namespace)
-        style_name = ""
-        if style is not None:
-            style_name = style.get(f"{{{namespace['w']}}}val", "")
-        if re.fullmatch(r"TOC\d+", style_name, re.I):
-            continue
-        parts = [node.text or "" for node in paragraph.findall(".//w:t", namespace)]
-        line = compact_text("".join(parts))
-        if line:
+    body = root.find("./w:body", namespace)
+    if body is None:
+        return paragraphs
+    for block_type, element in iter_docx_blocks(body, namespace):
+        if block_type == "paragraph":
+            line, style_name = docx_paragraph_text(element, namespace)
+            if not line or re.fullmatch(r"TOC\d+", style_name, re.I):
+                continue
             if style_name.casefold() == "section":
                 line = f"{LAC_SECTION_MARKER}{line}"
             paragraphs.append(line)
+        else:
+            paragraphs.extend(docx_table_lines(element, namespace))
     return paragraphs
+
+
+def iter_docx_blocks(
+    parent: ElementTree.Element, namespace: dict[str, str]
+) -> Iterable[tuple[str, ElementTree.Element]]:
+    paragraph_tag = f"{{{namespace['w']}}}p"
+    table_tag = f"{{{namespace['w']}}}tbl"
+    for child in parent:
+        if child.tag == paragraph_tag:
+            yield "paragraph", child
+        elif child.tag == table_tag:
+            yield "table", child
+        else:
+            yield from iter_docx_blocks(child, namespace)
+
+
+def docx_paragraph_text(
+    paragraph: ElementTree.Element, namespace: dict[str, str]
+) -> tuple[str, str]:
+    style = paragraph.find("./w:pPr/w:pStyle", namespace)
+    style_name = ""
+    if style is not None:
+        style_name = style.get(f"{{{namespace['w']}}}val", "")
+    parts = [node.text or "" for node in paragraph.findall(".//w:t", namespace)]
+    return clean_docx_text("".join(parts)), style_name
+
+
+def clean_docx_text(text: str) -> str:
+    text = re.sub(r"Error!\s*Bookmark not defined\.", "", text, flags=re.I)
+    return compact_text(text)
+
+
+def docx_table_lines(
+    table: ElementTree.Element, namespace: dict[str, str]
+) -> list[str]:
+    lines = [LAC_TABLE_START_MARKER]
+    value_attribute = f"{{{namespace['w']}}}val"
+    for row_number, row in enumerate(table.findall("./w:tr", namespace), start=1):
+        is_header = row.find("./w:trPr/w:tblHeader", namespace) is not None
+        cells: list[str] = []
+        column_number = 1
+        for cell in row.findall("./w:tc", namespace):
+            cell_paragraphs: list[str] = []
+            for paragraph in cell.findall("./w:p", namespace):
+                text, style_name = docx_paragraph_text(paragraph, namespace)
+                if text and not re.fullmatch(r"TOC\d+", style_name, re.I):
+                    cell_paragraphs.append(text)
+            cell_text = " / ".join(cell_paragraphs) or "(blank)"
+            span_element = cell.find("./w:tcPr/w:gridSpan", namespace)
+            span = 1
+            if span_element is not None:
+                try:
+                    span = max(1, int(span_element.get(value_attribute, "1")))
+                except ValueError:
+                    span = 1
+            end_column = column_number + span - 1
+            column_label = (
+                f"Columns {column_number}-{end_column}" if span > 1 else f"Column {column_number}"
+            )
+            merge_element = cell.find("./w:tcPr/w:vMerge", namespace)
+            if merge_element is not None:
+                merge_value = merge_element.get(value_attribute, "continue") or "continue"
+                column_label += f" ({'merged start' if merge_value == 'restart' else 'merged continuation'})"
+            cells.append(f"{column_label}: {cell_text}")
+            column_number = end_column + 1
+        row_label = f"[TABLE {'HEADER ' if is_header else ''}ROW {row_number}]"
+        lines.append(f"{row_label} {' | '.join(cells)}")
+    lines.append(LAC_TABLE_END_MARKER)
+    return lines
 
 
 def extract_docx_text(docx_bytes: bytes) -> str:
@@ -929,7 +1047,8 @@ def split_lac_records(source: Source, paragraphs: list[str]) -> list[dict[str, o
         section_match = None
         if is_styled_section or not has_section_markers:
             section_match = re.match(
-                r"^§+\s*(\d+(?:\.\d+)*[A-Za-z]?(?:-\d+(?:\.\d+)*[A-Za-z]?)?)\.?\s*(.*)$",
+                r"^§+\s*(\d+(?:\.\d+)*(?:[A-Za-z](?=[.\s]|$))?"
+                r"(?:-\d+(?:\.\d+)*(?:[A-Za-z](?=[.\s]|$))?)?)\.?\s*(.*)$",
                 line,
             )
         if section_match:
@@ -972,6 +1091,9 @@ def normalize_lac_line(line: str) -> str:
         line = line[len(LAC_SECTION_MARKER) :]
     line = compact_text(line)
     line = re.sub(r"^§\s*§", "§§", line)
+    # Some official DOCX headings omit the separator between the chapter
+    # number and its name, for example "Chapter 12Local Educational Agency".
+    line = re.sub(r"^(Chapter\s+\d+)(?=[A-Z][a-z])", r"\1 ", line)
     return line
 
 
