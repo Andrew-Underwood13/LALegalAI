@@ -28,6 +28,11 @@ CONSTITUTION_TOC = "https://legis.la.gov/legis/Laws_Toc.aspx?folder=72"
 REVISED_STATUTES_TOC = "https://legis.la.gov/legis/Laws_Toc.aspx?folder=75&level=Parent"
 LAC_INDEX = "https://www.doa.la.gov/doa/osr/louisiana-administrative-code/"
 
+# Louisiana uses ordinary decimals, deeper decimal suffixes, and Title 10
+# UCC-style hyphens. One official citation currently contains a double period.
+RS_SECTION_PATTERN = r"\d+(?:(?:\.{1,2}|-)\d+)*"
+LAC_SECTION_MARKER = "[[LAC_SECTION]] "
+
 DEFAULT_HEADERS = {
     "User-Agent": (
         "LouisianaLegalCorpusScraper/0.1 "
@@ -114,7 +119,7 @@ def validate_records(
     errors: list[str] = []
     warnings: list[str] = []
     deduplicated: list[dict[str, object]] = []
-    by_identity: dict[str, tuple[str, dict[str, object]]] = {}
+    by_identity: dict[str, dict[str, dict[str, object]]] = {}
     identical_duplicates = 0
 
     for record in records:
@@ -135,18 +140,29 @@ def validate_records(
             identity = f"{corpus}|section|{citation.casefold()}"
         else:
             identity = f"{corpus}|{unit_type}|{normalize_url(source_url)}|{text_hash}"
-        record_id = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:24]
-        record["record_id"] = record_id
         record["text_hash"] = text_hash
 
-        existing = by_identity.get(identity)
-        if existing:
-            if existing[0] == text_hash:
-                identical_duplicates += 1
-                continue
+        variants = by_identity.setdefault(identity, {})
+        if text_hash in variants:
+            identical_duplicates += 1
+            continue
+
+        if variants and corpus != "administrative_code":
             errors.append(f"Conflicting text for duplicate citation {citation!r}")
             continue
-        by_identity[identity] = (text_hash, record)
+
+        if variants:
+            for existing_record in variants.values():
+                existing_record["citation_ambiguous"] = True
+                existing_identity = administrative_variant_identity(identity, existing_record)
+                existing_record["record_id"] = hashlib.sha256(existing_identity.encode("utf-8")).hexdigest()[:24]
+            record["citation_ambiguous"] = True
+            variant_identity = administrative_variant_identity(identity, record)
+            record["record_id"] = hashlib.sha256(variant_identity.encode("utf-8")).hexdigest()[:24]
+        else:
+            record["record_id"] = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:24]
+
+        variants[text_hash] = record
         deduplicated.append(record)
 
     expected = {normalize_url(url) for url in expected_source_urls}
@@ -177,6 +193,38 @@ def validate_records(
     if identical_duplicates:
         warnings.append(f"Removed {identical_duplicates} identical duplicate record(s)")
 
+    ambiguous_citations: list[dict[str, object]] = []
+    if corpus == "administrative_code":
+        for variants in by_identity.values():
+            if len(variants) < 2:
+                continue
+            records_for_citation = list(variants.values())
+            if records_for_citation[0].get("unit_type") != "section":
+                continue
+            ambiguous_citations.append(
+                {
+                    "citation": records_for_citation[0].get("citation", ""),
+                    "variant_count": len(records_for_citation),
+                    "variants": [
+                        {
+                            "record_id": record.get("record_id", ""),
+                            "source_url": record.get("source_url", ""),
+                            "part": record.get("part", ""),
+                            "chapter": record.get("chapter", ""),
+                            "section_heading": record.get("section_heading", ""),
+                            "text_hash": record.get("text_hash", ""),
+                        }
+                        for record in records_for_citation
+                    ],
+                }
+            )
+        if ambiguous_citations:
+            ambiguous_record_count = sum(item["variant_count"] for item in ambiguous_citations)
+            warnings.append(
+                f"Preserved {ambiguous_record_count} records across "
+                f"{len(ambiguous_citations)} ambiguous official citation(s)"
+            )
+
     report: dict[str, object] = {
         "corpus": corpus,
         "status": "failed" if errors else "passed",
@@ -191,12 +239,28 @@ def validate_records(
         "missing_sources": missing_sources,
         "identical_duplicates_removed": identical_duplicates,
         "source_errors": source_errors,
+        "ambiguous_citation_count": len(ambiguous_citations),
+        "ambiguous_citations": ambiguous_citations,
         "errors": errors,
         "warnings": warnings,
     }
     if discovered_top_level is not None:
         report["discovered_top_level_links"] = discovered_top_level
     return deduplicated, report
+
+
+def administrative_variant_identity(base_identity: str, record: dict[str, object]) -> str:
+    locator_fields = (
+        "source_url",
+        "title_number",
+        "part",
+        "chapter",
+        "subchapter",
+        "section_heading",
+        "text_hash",
+    )
+    locator = "|".join(normalized_record_text(record.get(field)) for field in locator_fields)
+    return f"{base_identity}|variant|{locator}"
 
 
 def url_key(url: str) -> str:
@@ -510,7 +574,11 @@ def parse_legis_metadata(corpus: str, citation: str, title: str, text: str) -> d
     lines = [line.strip() for line in text.splitlines() if line.strip()]
 
     if corpus == "constitution":
-        match = re.search(r"\bCONST\s+(\d+)\s+(\d+(?:\.\d+)?)\b", citation, re.I)
+        match = re.search(
+            r"\bCONST\s+(\d+)\s+(\d+(?:\.\d+)*(?:-[A-Za-z0-9]+)?)\b",
+            citation,
+            re.I,
+        )
         if match:
             metadata["article"] = match.group(1)
             metadata["section"] = match.group(2)
@@ -525,7 +593,11 @@ def parse_legis_metadata(corpus: str, citation: str, title: str, text: str) -> d
                 break
         return metadata
 
-    match = re.search(r"\bRS\s+(\d+):(\d+(?:\.\d+)?)(?:\b|$)", citation, re.I)
+    match = re.search(
+        rf"\bR\.?S\.?\s+(\d+):({RS_SECTION_PATTERN})(?=\b|$)",
+        citation,
+        re.I,
+    )
     if match:
         metadata["title_number"] = match.group(1)
         metadata["section"] = f"{match.group(1)}:{match.group(2)}"
@@ -554,8 +626,8 @@ def revised_statute_heading_from_line(line: str, citation: str) -> str:
     citation_pattern = re.escape(citation).replace(r"\ ", r"\s+")
     patterns = [
         rf"^{citation_pattern}\s*[-.]?\s*(.+)$",
-        r"^R\.S\.\s*\d+:\d+(?:\.\d+)?\s*[-.]?\s*(.+)$",
-        r"^\u00a7\s*\d+(?:\.\d+)?\.?\s*(.+)$",
+        rf"^R\.?S\.?\s*\d+:{RS_SECTION_PATTERN}\s*[-.]?\s*(.+)$",
+        rf"^\u00a7\s*{RS_SECTION_PATTERN}\.?\s*(.+)$",
     ]
     for pattern in patterns:
         match = re.match(pattern, line, re.I)
@@ -572,7 +644,7 @@ def infer_heading_after_citation(lines: list[str], citation: str) -> str:
 
 
 def clean_legis_heading(heading: str) -> str:
-    heading = re.sub(r"^Section\s+\d+(?:\.\d+)?\.?\s*", "", heading, flags=re.I)
+    heading = re.sub(rf"^Section\s+{RS_SECTION_PATTERN}\.?\s*", "", heading, flags=re.I)
     return heading.strip(" .;-")
 
 
@@ -614,11 +686,11 @@ def page_title(soup: BeautifulSoup) -> str:
 def detect_citation(title: str, text: str) -> str:
     haystack = f"{title}\n{text[:500]}"
     patterns = [
-        r"\bCONST\s+\d+\s+\d+(?:\.\d+)?\b",
-        r"\bRS\s*\d+:\d+(?:\.\d+)?\b",
-        r"\bR\.S\.\s*\d+:\d+(?:\.\d+)?\b",
+        r"\bCONST\s+\d+\s+\d+(?:\.\d+)*(?:-[A-Za-z0-9]+)?\b",
+        rf"\bRS\s*\d+:{RS_SECTION_PATTERN}(?=\b|$)",
+        rf"\bR\.S\.\s*\d+:{RS_SECTION_PATTERN}(?=\b|$)",
         r"\bArt(?:icle)?\.?\s+[IVXLCDM\d]+(?:,\s*§\s*\d+)?\b",
-        r"\b§\s*\d+(?:\.\d+)?\b",
+        rf"\b§\s*{RS_SECTION_PATTERN}(?=\b|$)",
     ]
     for pattern in patterns:
         match = re.search(pattern, haystack, re.I)
@@ -751,9 +823,17 @@ def extract_docx_paragraphs(docx_bytes: bytes) -> list[str]:
         xml = archive.read("word/document.xml")
     root = ElementTree.fromstring(xml)
     for paragraph in root.findall(".//w:p", namespace):
+        style = paragraph.find("./w:pPr/w:pStyle", namespace)
+        style_name = ""
+        if style is not None:
+            style_name = style.get(f"{{{namespace['w']}}}val", "")
+        if re.fullmatch(r"TOC\d+", style_name, re.I):
+            continue
         parts = [node.text or "" for node in paragraph.findall(".//w:t", namespace)]
         line = compact_text("".join(parts))
         if line:
+            if style_name.casefold() == "section":
+                line = f"{LAC_SECTION_MARKER}{line}"
             paragraphs.append(line)
     return paragraphs
 
@@ -764,6 +844,7 @@ def extract_docx_text(docx_bytes: bytes) -> str:
 
 def split_lac_records(source: Source, paragraphs: list[str]) -> list[dict[str, object]]:
     body = drop_lac_front_toc(paragraphs)
+    has_section_markers = any(line.startswith(LAC_SECTION_MARKER) for line in body)
     title_number = detect_lac_title_number(source.title, body)
     title_heading = source.title
     current_part = ""
@@ -803,6 +884,7 @@ def split_lac_records(source: Source, paragraphs: list[str]) -> list[dict[str, o
         current_lines = []
 
     for raw_line in body:
+        is_styled_section = raw_line.startswith(LAC_SECTION_MARKER)
         line = normalize_lac_line(raw_line)
         if not line:
             continue
@@ -844,10 +926,12 @@ def split_lac_records(source: Source, paragraphs: list[str]) -> list[dict[str, o
             current_section_heading = ""
             continue
 
-        section_match = re.match(
-            r"^§+\s*(\d+(?:\.\d+)*[A-Za-z]?(?:-\d+(?:\.\d+)*[A-Za-z]?)?)\.?\s*(.*)$",
-            line,
-        )
+        section_match = None
+        if is_styled_section or not has_section_markers:
+            section_match = re.match(
+                r"^§+\s*(\d+(?:\.\d+)*[A-Za-z]?(?:-\d+(?:\.\d+)*[A-Za-z]?)?)\.?\s*(.*)$",
+                line,
+            )
         if section_match:
             flush_section()
             current_section = section_match.group(1)
@@ -884,6 +968,8 @@ def detect_lac_title_number(source_title: str, body: list[str]) -> str:
 
 
 def normalize_lac_line(line: str) -> str:
+    if line.startswith(LAC_SECTION_MARKER):
+        line = line[len(LAC_SECTION_MARKER) :]
     line = compact_text(line)
     line = re.sub(r"^§\s*§", "§§", line)
     return line
