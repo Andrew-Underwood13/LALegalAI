@@ -1,7 +1,7 @@
 {
   "status": "passed",
-  "algorithm": "hierarchy-aware-v1",
-  "token_counting": "conservative regex estimate; confirm with the selected embedding model tokenizer",
+  "algorithm": "hierarchy-aware-v2",
+  "token_counting": "conservative legal-text estimate with numeric and mixed-code weighting; verified separately with the selected model tokenizer",
   "configuration": {
     "target_tokens": 500,
     "max_tokens": 750,
@@ -22,37 +22,37 @@
     }
   },
   "source_records": 73852,
-  "chunks": 102403,
-  "retrieval_eligible_chunks": 101908,
-  "excluded_chunks": 495,
+  "chunks": 116560,
+  "retrieval_eligible_chunks": 116064,
+  "excluded_chunks": 496,
   "estimated_token_distribution": {
-    "minimum": 1,
-    "p10": 52,
-    "median": 308,
-    "p90": 602,
-    "p99": 741,
+    "minimum": 2,
+    "p10": 81,
+    "median": 415,
+    "p90": 624,
+    "p99": 750,
     "maximum": 750
   },
   "corpora": {
     "constitution": {
-      "chunks": 405,
-      "multi_chunk_records": 33,
+      "chunks": 454,
+      "multi_chunk_records": 49,
       "records": 337
     },
     "revised_statutes": {
-      "chunks": 58199,
-      "multi_chunk_records": 6024,
+      "chunks": 65041,
+      "multi_chunk_records": 8576,
       "records": 46416
     },
     "administrative_code": {
-      "chunks": 43799,
-      "multi_chunk_records": 5503,
+      "chunks": 51065,
+      "multi_chunk_records": 7489,
       "records": 27099
     }
   },
   "output": {
     "path": "data\\chunks\\legal_chunks.jsonl",
-    "sha256": "fdc926a5bd857755926e0c21bf698124da5e020d42a3331eed2d9fe1d374d8cb",
-    "bytes": 274668818
+    "sha256": "721f8b6ee2de45988f876944e58187c64402fdfa30b23718c34a23edf1a4ae01",
+    "bytes": 290976387
   }
 }

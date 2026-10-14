@@ -26,6 +26,20 @@ def sample_record(text: str, **overrides: object) -> dict[str, object]:
 
 
 class ChunkCorpusTests(unittest.TestCase):
+    def test_token_estimate_accounts_for_run_together_text(self) -> None:
+        self.assertEqual(estimate_tokens("x" * 100), 25)
+
+    def test_token_estimate_accounts_for_dense_numeric_tables(self) -> None:
+        self.assertEqual(estimate_tokens("5700\n1022\n1561"), 14)
+        self.assertEqual(estimate_tokens("T2030XA"), 4)
+
+    def test_dense_numeric_table_splits_within_budget(self) -> None:
+        text = "RS 9:1\n§1. Numeric table\n" + "\n".join(str(5000 + i) for i in range(500))
+        chunks = chunk_record(sample_record(text), 80, 100, 10)
+        self.assertGreater(len(chunks), 10)
+        self.assertTrue(all(chunk["estimated_tokens"] <= 100 for chunk in chunks))
+        validate_record_chunks(sample_record(text), chunks)
+
     def test_short_provision_stays_whole(self) -> None:
         text = "RS 14:1\n§1. Short title\nA. This Chapter may be cited as the Criminal Code."
         record = sample_record(text)

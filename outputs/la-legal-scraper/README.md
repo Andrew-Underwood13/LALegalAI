@@ -97,7 +97,7 @@ Create retrieval-ready chunks only after the corpus audit passes:
 
 The chunker keeps short legal provisions intact and splits long provisions at subsection or table-row boundaries. Only an oversized individual legal paragraph falls back to a token window. Every chunk retains its citation, hierarchy, official source URL, parent record ID, exact source character span, and a compact context prefix for later BM25 and vector indexing. Front matter and official citation-only pages remain in the output for coverage accounting but are marked `retrieval_eligible: false`.
 
-Defaults are an estimated 500-token target, 750-token maximum, and 75-token overlap. They are command-line settings rather than fixed corpus assumptions. Token counts use a conservative model-independent estimate; after selecting an embedding model, confirm its tokenizer limit and rerun with adjusted settings if necessary.
+Defaults are an estimated 500-token target, 750-token maximum, and 75-token overlap. They are command-line settings rather than fixed corpus assumptions. The conservative estimator accounts for ordinary legal prose, dense numeric tables, and mixed letter-number codes. The selected embedding model's tokenizer is still audited separately so estimation can never silently become truncation.
 
 The command writes:
 
@@ -105,3 +105,30 @@ The command writes:
 - `reports\chunk-audit\chunking_manifest.json`: input hashes, configuration, coverage counts, corpus counts, output hash, and token-size distribution suitable for committing with the project.
 
 Chunking fails instead of publishing output if any source record has a gap, a span does not reproduce the exact source text, a chunk exceeds the configured maximum, or duplicate chunk IDs are found.
+
+## Local retrieval indexes
+
+Build the dependency-free SQLite metadata and BM25 index with the scraper environment:
+
+```powershell
+.\.venv\Scripts\python retrieval_index.py
+.\.venv\Scripts\python search_legal_index.py "minimum drinking age purchase alcohol" --limit 10
+```
+
+The index is written to the repository-level `indexes\retrieval.sqlite3`. It contains only the 116,064 retrieval-eligible chunks, preserves the stable chunk-to-vector row mapping, weights citations and hierarchy context above body text, validates the source chunk hash, and publishes atomically. The generated database is ignored by Git because it is reproducible and about 430 MB.
+
+Semantic retrieval uses a separate environment so PyTorch and FAISS cannot disturb the lightweight scraper:
+
+On the NVIDIA PC, install the current CUDA-enabled PyTorch build from the official PyTorch installer before installing this requirements file. The requirements command will keep that compatible build rather than replacing it with a CPU-only setup.
+
+```powershell
+py -3.12 -m venv .venv-rag
+.\.venv-rag\Scripts\python -m pip install -r requirements-retrieval.txt
+.\.venv-rag\Scripts\python vector_index.py --audit-only --device cuda
+.\.venv-rag\Scripts\python vector_index.py --device cuda --batch-size 16
+.\.venv-rag\Scripts\python hybrid_search.py "What laws control the minimum drinking age?"
+```
+
+The selected embedding model is `Qwen/Qwen3-Embedding-0.6B`. The committed tokenizer audit covers every eligible chunk: median 431 tokens, 99th percentile 826, maximum 1,227, and zero chunks above the configured 1,536-token ceiling. Documents are embedded with hierarchy context, normalized, and stored in an exact FAISS `IndexFlatIP`; query embeddings use Qwen's retrieval instruction. Hybrid search combines the top BM25 and dense candidates with reciprocal-rank fusion.
+
+`--limit N` may be used with `vector_index.py` for a small pipeline smoke test, but the resulting manifest is marked as limited and `hybrid_search.py` refuses to treat it as a production index. The full vector build should be run on the NVIDIA project PC. A CPU smoke test succeeded on this laptop, but CPU throughput is not practical for all 116,064 chunks.

@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "model": "Qwen/Qwen3-Embedding-0.6B",
+  "source_chunks_sha256": "721f8b6ee2de45988f876944e58187c64402fdfa30b23718c34a23edf1a4ae01",
+  "token_audit": {
+    "documents": 116064,
+    "minimum": 45,
+    "median": 431,
+    "p90": 625,
+    "p99": 826,
+    "maximum": 1227,
+    "max_sequence_length": 1536,
+    "over_limit_count": 0,
+    "longest_documents": [
+      {
+        "vector_id": 82959,
+        "tokens": 1227,
+        "chunk_id": "990b4d26d2f852e62a92e834",
+        "citation": "LAC 40:I.2519"
+      },
+      {
+        "vector_id": 82960,
+        "tokens": 1205,
+        "chunk_id": "022c38b38d11c99c764cf85c",
+        "citation": "LAC 40:I.2519"
+      },
+      {
+        "vector_id": 73645,
+        "tokens": 1174,
+        "chunk_id": "1ae3e8b4ea4c80ffda9136a6",
+        "citation": "LAC 33:V.2263"
+      },
+      {
+        "vector_id": 89585,
+        "tokens": 1158,
+        "chunk_id": "76a1ba2a8c49abaeb099f33d",
+        "citation": "LAC 43:XXVII.1737"
+      },
+      {
+        "vector_id": 89584,
+        "tokens": 1105,
+        "chunk_id": "d67a238b4552c74e9ce7a02a",
+        "citation": "LAC 43:XXVII.1737"
+      },
+      {
+        "vector_id": 108308,
+        "tokens": 1087,
+        "chunk_id": "b9247708c6db1906ed46ddeb",
+        "citation": "LAC 28:CV.1301"
+      },
+      {
+        "vector_id": 49099,
+        "tokens": 1072,
+        "chunk_id": "348dba61db4006678f38ebbb",
+        "citation": "RS 40:740"
+      },
+      {
+        "vector_id": 109892,
+        "tokens": 1057,
+        "chunk_id": "4fe44c7a8270303415e5181d",
+        "citation": "LAC 28:CXLIII.501"
+      },
+      {
+        "vector_id": 108105,
+        "tokens": 1048,
+        "chunk_id": "48cb4e20aa2a1681627886a5",
+        "citation": "LAC 28:XCIX.1905"
+      },
+      {
+        "vector_id": 109893,
+        "tokens": 1045,
+        "chunk_id": "edaea2fe8a6848c72248fb5b",
+        "citation": "LAC 28:CXLIII.501"
+      }
+    ]
+  },
+  "status": "pass"
+}

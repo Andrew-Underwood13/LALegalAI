@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 from collections import Counter
@@ -44,8 +45,62 @@ def normalized_text(value: object) -> str:
     return re.sub(r"\s+", " ", str(value or "")).strip()
 
 
+def estimated_token_weight(value: str) -> int:
+    if value.isdecimal():
+        return len(value)
+    if any(character.isalpha() for character in value) and any(
+        character.isdecimal() for character in value
+    ):
+        return math.ceil(len(value) / 2)
+    if len(value) > 12 and value.isalnum():
+        return math.ceil(len(value) / 4)
+    return 1
+
+
 def estimate_tokens(text: str) -> int:
-    return sum(1 for _ in TOKEN_PATTERN.finditer(text))
+    lexical_estimate = text.count("\n") + sum(
+        estimated_token_weight(match.group(0)) for match in TOKEN_PATTERN.finditer(text)
+    )
+    character_estimate = math.ceil(len(text) / 4)
+    return max(lexical_estimate, character_estimate)
+
+
+def end_within_token_budget(text: str, start: int, end: int, max_tokens: int) -> int:
+    used = 0
+    cursor = start
+    for match in TOKEN_PATTERN.finditer(text, start, end):
+        newline_position = text.find("\n", cursor, match.start())
+        while newline_position >= 0:
+            if used == max_tokens:
+                return max(start + 1, newline_position)
+            used += 1
+            newline_position = text.find("\n", newline_position + 1, match.start())
+
+        value = match.group(0)
+        weight = estimated_token_weight(value)
+        if used + weight > max_tokens:
+            remaining = max_tokens - used
+            if value.isdecimal():
+                return max(start + 1, match.start() + remaining)
+            if any(character.isalpha() for character in value) and any(
+                character.isdecimal() for character in value
+            ):
+                if match.start() > start:
+                    return match.start()
+                return min(match.end(), start + max(1, remaining * 2))
+            if len(value) > 12 and value.isalnum():
+                return max(start + 1, match.start() + remaining * 4)
+            return max(start + 1, match.start())
+        used += weight
+        cursor = match.end()
+
+    newline_position = text.find("\n", cursor, end)
+    while newline_position >= 0:
+        if used == max_tokens:
+            return max(start + 1, newline_position)
+        used += 1
+        newline_position = text.find("\n", newline_position + 1, end)
+    return end
 
 
 def percentile(values: list[int], fraction: float) -> int:
@@ -93,29 +148,37 @@ def semantic_units(text: str) -> list[Span]:
 
 def split_oversized_span(text: str, span: Span, max_tokens: int) -> list[Span]:
     value = text[span.start : span.end]
-    tokens = list(TOKEN_PATTERN.finditer(value))
-    if len(tokens) <= max_tokens:
+    if estimate_tokens(value) <= max_tokens:
         return [span]
 
     pieces: list[Span] = []
-    token_index = 0
     piece_start = 0
-    while token_index < len(tokens):
-        limit = min(token_index + max_tokens, len(tokens))
-        if limit == len(tokens):
+    while piece_start < len(value):
+        remaining_length = len(value) - piece_start
+        if remaining_length <= max_tokens * 4 and estimate_tokens(value[piece_start:]) <= max_tokens:
             piece_end = len(value)
         else:
-            minimum_break = token_index + max(1, int(max_tokens * 0.6))
-            break_index = None
-            for candidate in range(limit - 1, minimum_break - 1, -1):
-                if tokens[candidate].group(0) in {".", ";", ":", "?", "!"}:
-                    break_index = candidate + 1
-                    break
-            limit = break_index or limit
-            piece_end = tokens[limit].start()
+            hard_end = min(piece_start + max_tokens * 4, len(value))
+            hard_end = end_within_token_budget(
+                value, piece_start, hard_end, max_tokens
+            )
+
+            minimum_break = piece_start + int((hard_end - piece_start) * 0.6)
+            candidates = [
+                value.rfind(marker, minimum_break, hard_end)
+                for marker in ("\n", ".", ";", ":", "?", "!")
+            ]
+            preferred_break = max(candidates, default=-1)
+            if preferred_break >= minimum_break:
+                piece_end = preferred_break + 1
+            else:
+                whitespace_break = value.rfind(" ", minimum_break, hard_end)
+                piece_end = whitespace_break + 1 if whitespace_break >= minimum_break else hard_end
+
+        if piece_end <= piece_start:
+            raise RuntimeError("Token fallback failed to make progress")
         pieces.append(Span(span.start + piece_start, span.start + piece_end))
         piece_start = piece_end
-        token_index = limit
     return pieces
 
 
@@ -167,7 +230,23 @@ def overlap_start(
     if not prior_tokens:
         return primary.start
     first_token = prior_tokens[max(0, len(prior_tokens) - allowance)]
-    candidate = first_token.start()
+    candidate = max(
+        previous_primary.start,
+        primary.start - allowance * 4,
+        first_token.start(),
+    )
+
+    low = candidate
+    high = primary.start
+    budget_start = primary.start
+    while low <= high:
+        candidate_start = (low + high) // 2
+        if estimate_tokens(text[candidate_start : primary.start]) <= allowance:
+            budget_start = candidate_start
+            high = candidate_start - 1
+        else:
+            low = candidate_start + 1
+    candidate = budget_start
 
     next_line = text.find("\n", candidate, primary.start)
     if next_line >= 0 and next_line + 1 < primary.start:
@@ -356,8 +435,8 @@ def chunk_corpora(
 
     manifest = {
         "status": "passed",
-        "algorithm": "hierarchy-aware-v1",
-        "token_counting": "conservative regex estimate; confirm with the selected embedding model tokenizer",
+        "algorithm": "hierarchy-aware-v2",
+        "token_counting": "conservative legal-text estimate with numeric and mixed-code weighting; verified separately with the selected model tokenizer",
         "configuration": {
             "target_tokens": target_tokens,
             "max_tokens": max_tokens,

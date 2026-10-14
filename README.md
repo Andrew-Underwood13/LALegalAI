@@ -15,11 +15,11 @@ The project covers:
 
 ## Repository Layout
 
-- `outputs/la-legal-scraper/`: scraper source, tests, requirements, and scraper documentation
+- `outputs/la-legal-scraper/`: collection, audit, chunking, retrieval-index source, tests, requirements, and documentation
 - `work/`: generated smoke-test artifacts; ignored by Git
 - `outputs/la-legal-scraper/data/`: generated full corpora and raw source cache; ignored by Git
 
-Additional directories for retrieval, evaluation, training, and the application will be added as those components are implemented.
+Additional directories for evaluation, training, and the application will be added as those components are implemented.
 
 ## Reproducibility
 
@@ -27,8 +27,8 @@ Generated corpora, source caches, vector indexes, virtual environments, and mode
 
 See [the scraper documentation](outputs/la-legal-scraper/README.md) for setup and execution instructions.
 
-See [the technical decision map](TECHNICAL_DECISION_MAP.md) for the choices, validation evidence, known source limitations, and remaining decision gates through the current chunking milestone.
+See [the technical decision map](TECHNICAL_DECISION_MAP.md) for the choices, validation evidence, known source limitations, and remaining decision gates through the current retrieval-index milestone.
 
 ## Status
 
-Corpus scraping, validation, manual review, parser repair, and hierarchy-aware chunking are implemented. The current corpus audit reports zero errors and eight documented official-source warnings, and the chunker has produced 102,403 validated chunks from 73,852 source records. Retrieval, evaluation, fine-tuning, and application components are planned work.
+Corpus scraping, validation, manual review, parser repair, hierarchy-aware chunking, BM25 indexing, tokenizer verification, and the local dense/hybrid retrieval pipeline are implemented. The chunker has produced 116,560 validated chunks from 73,852 source records; 116,064 are retrieval eligible. The full FAISS vector build is intentionally waiting for the NVIDIA project PC. Reranking, retrieval evaluation, model integration, fine-tuning, and the application remain planned work.

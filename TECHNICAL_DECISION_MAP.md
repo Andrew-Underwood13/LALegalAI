@@ -2,7 +2,7 @@
 
 ## Current stopping point
 
-The project has completed source collection, normalization, automated validation, manual corpus review, parser repair, and hierarchy-aware chunking. Retrieval indexes, embeddings, model integration, fine-tuning, evaluation, and the application are intentionally deferred.
+The project has completed source collection, normalization, automated validation, manual corpus review, parser repair, hierarchy-aware chunking, BM25 indexing, embedding-model selection, full tokenizer verification, and implementation of the dense/hybrid retrieval pipeline. The full vector generation run is intentionally waiting for the NVIDIA project PC; reranking, model integration, fine-tuning, evaluation, and the application remain deferred.
 
 ```mermaid
 flowchart TD
@@ -32,8 +32,11 @@ flowchart TD
     R --> U[Exact-span chunk validation]
     S --> U
     T --> U
-    U --> V[Current stopping point]
-    V --> W[Next: BM25 and vector retrieval]
+    U --> V[SQLite FTS5 BM25 index]
+    V --> W[Qwen tokenizer audit]
+    W --> X[FAISS and hybrid pipeline smoke test]
+    X --> Y[Current stopping point]
+    Y --> Z[Next: full GPU vector build]
 ```
 
 ## 1. Scope decisions
@@ -132,43 +135,55 @@ The corpus varies from one-line repeal notices to a 1.96-million-character reimb
 | Overlap | Up to 75 estimated tokens | Preserves context across adjacent chunks without exceeding the configured maximum. |
 | Preferred split | Legal subsection or structured table-row boundary | Retrieval results remain interpretable as legal units. |
 | Fallback split | Sentence boundary, then token boundary | Used only when one unsplittable legal unit itself exceeds the maximum. |
+| Conservative estimate | Weight prose, numeric tables, mixed letter-number codes, punctuation, and line breaks | Prevents tables, ICD codes, precinct lists, and fixed-width records from appearing artificially small. |
 | Metadata context | Store a compact corpus, citation, and hierarchy prefix separately from legal text | Embedding and BM25 code can add context without duplicating the full text in JSONL. |
 | Non-substantive records | Preserve chunks but set `retrieval_eligible: false` | Coverage remains auditable while front matter and citation-only pages stay out of search results. |
 | Coverage proof | Store exact source character spans and validate contiguous primary spans | Every source character is represented exactly once before intentional overlap is added. |
 
 Current chunking result:
 
-- 102,403 chunks from 73,852 source records.
-- 101,908 retrieval-eligible chunks and 495 excluded chunks.
-- Estimated token distribution: minimum 1, median 318, 90th percentile 635, 99th percentile 750, maximum 750.
-- 27,877 continuation chunks begin at an explicit legal or table boundary.
-- 674 continuation chunks require sentence/token fallback.
-- 28,497 chunks contain overlap, and none exceeds the 75-token overlap setting.
+- 116,560 chunks from 73,852 source records.
+- 116,064 retrieval-eligible chunks and 496 excluded chunks.
+- Estimated token distribution: minimum 2, median 415, 90th percentile 624, 99th percentile 750, maximum 750.
+- Constitution: 454 chunks; Revised Statutes: 65,041 chunks; Administrative Code: 51,065 chunks.
 
-The token count is deliberately model-independent at this stage. The selected embedding model's real tokenizer must be checked before embeddings are generated. Chunking is deterministic and can be rerun with different limits without scraping again.
+The chunking estimate remains independent of one vendor tokenizer, but the complete output has also been measured with the selected Qwen tokenizer. Chunking is deterministic and can be rerun with different limits without scraping again.
 
 ## 8. Verification state
 
 - All three scraper validation reports pass.
 - The final corpus audit has zero errors and eight documented source warnings.
-- All 37 automated scraper, audit, and chunking tests pass.
+- All 46 automated scraper, audit, chunking, and retrieval tests pass.
 - Chunk generation fails on coverage gaps, text/span mismatches, duplicate chunk IDs, or chunks above the configured maximum.
 - Generated corpora and chunks are ignored by Git; compact audit and chunk manifests are retained for reproducibility evidence.
+- The SQLite retrieval index contains exactly 116,064 metadata and FTS rows from the current chunk hash.
+- The Qwen tokenizer audit covers all 116,064 eligible chunks and passes with zero truncation risk at the configured limit.
 
-## 9. Decisions deliberately left for the next phase
+## 9. Retrieval indexing decisions
+
+| Decision | Choice | Reason and measured effect |
+|---|---|---|
+| Lexical engine | SQLite FTS5 `bm25()` | Local, dependency-free, transparent, and able to keep searchable text beside structured metadata. |
+| Lexical weighting | Citation `8`, hierarchy context `3`, legal text `1` | Exact citations and source hierarchy should outrank incidental body-text matches. |
+| Embedding model | `Qwen/Qwen3-Embedding-0.6B` | Apache-2.0 model, 1,024-dimensional output, instruction-aware queries, long context, and a size suitable for the project PC. |
+| Token ceiling | 1,536 actual Qwen tokens | Full audit measured median 431, p99 826, and maximum 1,227, leaving headroom with no truncation. |
+| Vector index | Exact FAISS `IndexFlatIP` over normalized vectors | Cosine-equivalent exact search is simple and practical for approximately 116,000 vectors; no paid or hosted vector database is needed. |
+| Vector/metadata mapping | FAISS position `n` maps to SQLite `vector_id n+1` | Avoids duplicating metadata while making count and corpus-hash validation deterministic. |
+| Hybrid combination | Reciprocal-rank fusion with rank constant 60 | Combines BM25 and dense ranks without pretending their raw scores share a scale. |
+| Publication safety | Atomic SQLite/FAISS output plus source hash and count checks | Stale, partial, or mismatched indexes are rejected instead of queried. |
+
+The SQLite BM25 index is complete and about 430 MB. A real CPU smoke test produced valid 1,024-dimensional normalized vectors and an exact FAISS index, but eight chunks took several minutes. The full 116,064-vector build is therefore deferred to the NVIDIA PC rather than tying up the laptop for an impractical period.
+
+## 10. Decisions deliberately left for the next phase
 
 ```mermaid
 flowchart LR
-    A[Validated chunks] --> B{Choose embedding model}
-    B --> C[Verify actual tokenizer limits]
-    C --> D{Current chunk settings fit?}
-    D -->|No| E[Rerun chunker with adjusted limits]
-    D -->|Yes| F[Build vector index]
-    E --> F
-    A --> G[Build BM25 index]
-    F --> H[Hybrid retrieval]
-    G --> H
-    H --> I[Reranking and cross-reference expansion]
+    A[Validated chunks] --> B[Completed BM25 index]
+    A --> C[Completed Qwen tokenizer audit]
+    C --> D[Full FAISS build on NVIDIA PC]
+    B --> E[Hybrid retrieval]
+    D --> E
+    E --> I[Reranking and cross-reference expansion]
     I --> J[Retrieval evaluation set]
     J --> K[Base SLM plus RAG]
     K --> L[Behavioral QLoRA fine-tuning]
@@ -178,9 +193,6 @@ flowchart LR
 
 Still undecided or unimplemented:
 
-- Embedding model and its tokenizer-specific chunk limit.
-- Vector database or local vector-index library.
-- BM25 implementation and hybrid score-combination method.
 - Reranker model and top-k settings.
 - Cross-reference graph construction.
 - Retrieval and answer evaluation datasets.
@@ -188,13 +200,18 @@ Still undecided or unimplemented:
 - Citation validator, answer abstention policy, and user interface.
 - Automated post-session source updates and change reports.
 
-## 10. Main implementation evidence
+## 11. Main implementation evidence
 
 - `outputs/la-legal-scraper/scrape_louisiana_law.py`: collection, parsing, normalization, and structural validation.
 - `outputs/la-legal-scraper/audit_corpus.py`: automated content audit and manual-review interface.
 - `outputs/la-legal-scraper/reprocess_legislative_corpus.py`: safe offline legislative reprocessing.
 - `outputs/la-legal-scraper/chunk_corpus.py`: adaptive hierarchy-aware chunking and exact-span validation.
+- `outputs/la-legal-scraper/retrieval_index.py`: atomic SQLite metadata and BM25 index construction.
+- `outputs/la-legal-scraper/vector_index.py`: Qwen tokenizer audit and exact FAISS vector construction.
+- `outputs/la-legal-scraper/hybrid_search.py`: dense search and reciprocal-rank fusion.
+- `outputs/la-legal-scraper/search_legal_index.py`: inspectable command-line BM25 search.
 - `outputs/la-legal-scraper/test_scrape_louisiana_law.py`: scraper and parser regression tests.
 - `outputs/la-legal-scraper/test_audit_corpus.py`: audit regression tests.
 - `outputs/la-legal-scraper/test_chunk_corpus.py`: chunking regression tests.
+- `outputs/la-legal-scraper/test_retrieval_index.py`: indexing, fusion, and tokenizer-audit regression tests.
 - `outputs/la-legal-scraper/reports/`: compact validation evidence and preserved manual-review results.
