@@ -10,6 +10,8 @@ import sys
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
+
+from .paths import DATA_DIR, REPORTS_DIR
 from typing import Iterable
 from urllib.parse import urlparse
 
@@ -929,8 +931,8 @@ def write_review_html(path: Path, samples: Iterable[tuple[str, dict[str, object]
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Audit scraped Louisiana legal JSONL content.")
-    parser.add_argument("--data-dir", type=Path, default=Path("data"))
-    parser.add_argument("--output-dir", type=Path, default=Path("reports") / "corpus-audit")
+    parser.add_argument("--data-dir", type=Path, default=DATA_DIR)
+    parser.add_argument("--output-dir", type=Path, default=REPORTS_DIR / "corpus-audit")
     parser.add_argument("--sample-per-corpus", type=int, default=15)
     return parser.parse_args()
 

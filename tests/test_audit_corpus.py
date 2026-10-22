@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from audit_corpus import (
+from la_legal_ai.audit_corpus import (
     audit_file,
     audit_record,
     normalized_text,

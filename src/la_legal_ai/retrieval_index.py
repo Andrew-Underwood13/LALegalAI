@@ -10,10 +10,14 @@ from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
+from .legal_references import populate_reference_graph
+from .paths import DATA_DIR, INDEXES_DIR, REPORTS_DIR
+
 
 SCHEMA_VERSION = 1
-DEFAULT_CHUNKS = Path(__file__).parent / "data" / "chunks" / "legal_chunks.jsonl"
-DEFAULT_INDEX = Path(__file__).parents[2] / "indexes" / "retrieval.sqlite3"
+DEFAULT_CHUNKS = DATA_DIR / "chunks" / "legal_chunks.jsonl"
+DEFAULT_INDEX = INDEXES_DIR / "retrieval.sqlite3"
+DEFAULT_REFERENCE_REPORT = REPORTS_DIR / "reference-graph" / "reference_graph_manifest.json"
 QUERY_TOKEN_PATTERN = re.compile(r"\w+", re.UNICODE)
 
 CHUNK_COLUMNS = (
@@ -146,7 +150,9 @@ def batched(
         yield batch
 
 
-def build_index(chunks_path: Path, output_path: Path) -> dict[str, Any]:
+def build_index(
+    chunks_path: Path, output_path: Path, reference_report: Path | None = None
+) -> dict[str, Any]:
     chunks_path = chunks_path.resolve()
     output_path = output_path.resolve()
     if not chunks_path.is_file():
@@ -182,6 +188,7 @@ def build_index(chunks_path: Path, output_path: Path) -> dict[str, Any]:
             "INSERT INTO chunks_fts(rowid, citation, context, text) "
             "SELECT vector_id, citation, context, text FROM chunks"
         )
+        reference_stats = populate_reference_graph(connection)
         metadata = {
             "schema_version": SCHEMA_VERSION,
             "chunks_path": str(chunks_path),
@@ -191,6 +198,8 @@ def build_index(chunks_path: Path, output_path: Path) -> dict[str, Any]:
             "citation_weight": 8.0,
             "context_weight": 3.0,
             "text_weight": 1.0,
+            "reference_graph_schema_version": reference_stats["schema_version"],
+            "cross_references": reference_stats["stored_references"],
         }
         connection.executemany(
             "INSERT INTO index_metadata(key, value) VALUES (?, ?)",
@@ -214,12 +223,25 @@ def build_index(chunks_path: Path, output_path: Path) -> dict[str, Any]:
         connection.close()
 
     os.replace(temporary_path, output_path)
-    return {
+    result = {
         "output_path": str(output_path),
         "output_bytes": output_path.stat().st_size,
         "chunks_sha256": chunk_hash,
         "retrieval_eligible_chunks": inserted,
+        "reference_graph": reference_stats,
     }
+    if reference_report is not None:
+        reference_report = reference_report.resolve()
+        reference_report.parent.mkdir(parents=True, exist_ok=True)
+        report = {
+            "status": "passed",
+            "chunks_sha256": chunk_hash,
+            **reference_stats,
+        }
+        temporary_report = reference_report.with_name(f"{reference_report.name}.tmp")
+        temporary_report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        os.replace(temporary_report, reference_report)
+    return result
 
 
 def fts_query(query: str) -> str:
@@ -257,12 +279,13 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--chunks", type=Path, default=DEFAULT_CHUNKS)
     parser.add_argument("--output", type=Path, default=DEFAULT_INDEX)
+    parser.add_argument("--reference-report", type=Path, default=DEFAULT_REFERENCE_REPORT)
     return parser.parse_args()
 
 
 def main() -> int:
     args = parse_args()
-    result = build_index(args.chunks, args.output)
+    result = build_index(args.chunks, args.output, args.reference_report)
     print(json.dumps(result, indent=2))
     return 0
 

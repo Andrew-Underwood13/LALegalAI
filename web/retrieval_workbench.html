@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Louisiana Legal Research Workbench</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172128;
+      --muted: #607078;
+      --line: #cfd8dc;
+      --paper: #f7f8f6;
+      --panel: #ffffff;
+      --accent: #006b5f;
+      --accent-dark: #004f47;
+      --gold: #b8871b;
+      --soft: #e9f2ef;
+      --warn: #8b4d10;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: var(--paper);
+      color: var(--ink);
+      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    header {
+      border-bottom: 4px solid var(--gold);
+      background: #153c36;
+      color: white;
+    }
+    .header-inner, main { width: min(1180px, calc(100% - 32px)); margin: 0 auto; }
+    .header-inner { min-height: 86px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    h1 { margin: 0; min-width: 0; max-width: 100%; font-family: Georgia, serif; font-size: 30px; font-weight: 600; letter-spacing: 0; }
+    .status { display: flex; align-items: center; gap: 8px; color: #dce9e5; white-space: nowrap; }
+    .status-dot { width: 9px; height: 9px; border-radius: 50%; background: #79d2aa; }
+    main { padding: 28px 0 52px; }
+    .search-band { border-bottom: 1px solid var(--line); padding-bottom: 22px; }
+    form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+    input[type="search"] {
+      min-width: 0;
+      height: 48px;
+      border: 1px solid #91a0a5;
+      border-radius: 4px;
+      padding: 0 14px;
+      background: white;
+      color: var(--ink);
+      font: inherit;
+      font-size: 16px;
+    }
+    input[type="search"]:focus { outline: 3px solid #a8d4ca; border-color: var(--accent); }
+    button {
+      min-height: 42px;
+      border: 1px solid var(--accent);
+      border-radius: 4px;
+      padding: 0 18px;
+      background: var(--accent);
+      color: white;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    button:hover { background: var(--accent-dark); }
+    button:disabled { opacity: .55; cursor: wait; }
+    button.secondary { background: white; color: var(--accent-dark); }
+    .controls { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 18px; color: var(--muted); }
+    .controls label { display: flex; align-items: center; gap: 7px; }
+    select { border: 1px solid #aab6ba; border-radius: 4px; background: white; padding: 6px 28px 6px 8px; color: var(--ink); }
+    .summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px 0 10px; }
+    .summary p { margin: 0; color: var(--muted); }
+    .summary-actions { display: none; gap: 8px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; }
+    .results { min-width: 0; }
+    article { padding: 18px 0 20px; border-bottom: 1px solid var(--line); }
+    .result-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+    article h2 { margin: 0; font-family: Georgia, serif; font-size: 19px; line-height: 1.3; letter-spacing: 0; }
+    article h2 a { color: var(--accent-dark); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    .relevance { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .metadata { margin: 7px 0 10px; display: flex; flex-wrap: wrap; gap: 7px; }
+    .tag { border: 1px solid #b9c6c8; border-radius: 3px; padding: 2px 6px; color: #46565c; background: white; font-size: 12px; }
+    .tag.linked { border-color: #d2b16a; color: #765412; background: #fffaf0; }
+    .excerpt { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    aside { border-left: 1px solid var(--line); padding-left: 22px; }
+    aside h2 { margin: 0 0 8px; font-size: 15px; letter-spacing: 0; text-transform: uppercase; color: #3f5057; }
+    aside p { margin: 0 0 18px; color: var(--muted); }
+    .metric { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 9px 0; border-bottom: 1px solid #dde4e6; }
+    .metric strong { font-variant-numeric: tabular-nums; }
+    .empty { margin-top: 34px; padding: 28px 0; border-top: 1px solid var(--line); color: var(--muted); }
+    .error { margin-top: 18px; padding: 12px; border-left: 4px solid var(--warn); background: #fff4e8; color: #63360c; }
+    @media (max-width: 760px) {
+      .header-inner, main { width: auto; margin-left: 16px; margin-right: 16px; }
+      .header-inner { min-height: 76px; align-items: flex-start; flex-direction: column; justify-content: center; gap: 3px; }
+      h1 { font-size: 18px; line-height: 1.25; }
+      .status { font-size: 13px; }
+      form { grid-template-columns: 1fr; }
+      form button { height: 46px; }
+      .layout { grid-template-columns: 1fr; }
+      aside { border-left: 0; border-top: 1px solid var(--line); padding: 20px 0 0; }
+      .result-top { display: block; }
+      .relevance { display: inline-block; margin-top: 5px; }
+      .summary { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <h1>Louisiana Legal Research Workbench</h1>
+      <div class="status"><span class="status-dot" aria-hidden="true"></span>Local validated corpus</div>
+    </div>
+  </header>
+  <main>
+    <section class="search-band" aria-label="Legal search">
+      <form id="search-form">
+        <input id="query" type="search" autocomplete="off" placeholder="Search a phrase, legal issue, or citation" aria-label="Legal search query" required>
+        <button id="search-button" type="submit">Search</button>
+      </form>
+      <div class="controls">
+        <label><input id="references" type="checkbox" checked> Include cited provisions</label>
+        <label>Primary results
+          <select id="limit">
+            <option>5</option><option selected>10</option><option>20</option><option>30</option>
+          </select>
+        </label>
+      </div>
+    </section>
+    <section class="summary" aria-live="polite">
+      <p id="summary">Enter a query to inspect the current retrieval behavior.</p>
+      <div class="summary-actions" id="summary-actions">
+        <button class="secondary" id="download" type="button">Download evidence</button>
+      </div>
+    </section>
+    <div class="layout">
+      <section class="results" id="results" aria-label="Search results">
+        <div class="empty">Results will show the official citation, heading, source, and retrieved text.</div>
+      </section>
+      <aside>
+        <h2>Current run</h2>
+        <div class="metric"><span>Primary matches</span><strong id="primary-count">0</strong></div>
+        <div class="metric"><span>Linked provisions</span><strong id="linked-count">0</strong></div>
+        <div class="metric"><span>Search time</span><strong id="elapsed">-</strong></div>
+        <h2 style="margin-top:24px">Evidence</h2>
+        <p>Downloaded packages retain stable chunk IDs, hashes, citations, and official source links for grounded-answer validation.</p>
+      </aside>
+    </div>
+  </main>
+  <script>
+    const form = document.getElementById('search-form');
+    const query = document.getElementById('query');
+    const button = document.getElementById('search-button');
+    const results = document.getElementById('results');
+    const summary = document.getElementById('summary');
+    const actions = document.getElementById('summary-actions');
+    let latestEvidence = null;
+
+    function textElement(tag, className, text) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      element.textContent = text;
+      return element;
+    }
+
+    function renderResult(item, rank) {
+      const article = document.createElement('article');
+      const top = textElement('div', 'result-top', '');
+      const heading = document.createElement('h2');
+      const link = document.createElement('a');
+      link.href = item.source_url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.textContent = `${rank}. ${item.citation || 'Unlabeled provision'} - ${item.section_heading || 'No heading'}`;
+      heading.appendChild(link);
+      top.appendChild(heading);
+      if (item.retrieval_origin === 'lexical') {
+        top.appendChild(textElement('span', 'relevance', `BM25 ${item.relevance.toFixed(3)}`));
+      }
+      article.appendChild(top);
+      const metadata = textElement('div', 'metadata', '');
+      metadata.appendChild(textElement('span', 'tag', item.corpus.replaceAll('_', ' ')));
+      metadata.appendChild(textElement('span', `tag ${item.retrieval_origin === 'cross_reference' ? 'linked' : ''}`, item.retrieval_origin === 'cross_reference' ? 'cited provision' : 'keyword match'));
+      article.appendChild(metadata);
+      article.appendChild(textElement('p', 'excerpt', item.text));
+      return article;
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      button.textContent = 'Searching...';
+      results.replaceChildren();
+      summary.textContent = 'Searching the validated local corpus...';
+      actions.style.display = 'none';
+      const params = new URLSearchParams({
+        q: query.value,
+        limit: document.getElementById('limit').value,
+        references: document.getElementById('references').checked,
+        reference_limit: 10
+      });
+      try {
+        const response = await fetch(`/api/search?${params}`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Search failed');
+        latestEvidence = data.evidence_package;
+        const primary = data.results.filter(item => item.retrieval_origin === 'lexical').length;
+        const linked = data.results.length - primary;
+        document.getElementById('primary-count').textContent = primary;
+        document.getElementById('linked-count').textContent = linked;
+        document.getElementById('elapsed').textContent = `${data.elapsed_ms} ms`;
+        summary.textContent = `${data.result_count} results for "${data.query}"`;
+        if (data.results.length) {
+          data.results.forEach((item, index) => results.appendChild(renderResult(item, index + 1)));
+          actions.style.display = 'flex';
+        } else {
+          results.appendChild(textElement('div', 'empty', 'No lexical matches were found. Try fewer or more specific terms.'));
+        }
+      } catch (error) {
+        summary.textContent = 'Search could not be completed.';
+        results.appendChild(textElement('div', 'error', error.message));
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Search';
+      }
+    });
+
+    document.getElementById('download').addEventListener('click', () => {
+      if (!latestEvidence) return;
+      const blob = new Blob([JSON.stringify(latestEvidence, null, 2)], {type: 'application/json'});
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'legal-evidence-package.json';
+      link.click();
+      URL.revokeObjectURL(link.href);
+    });
+  </script>
+</body>
+</html>

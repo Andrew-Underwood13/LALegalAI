@@ -2,7 +2,7 @@
 
 ## Current stopping point
 
-The project has completed source collection, normalization, automated validation, manual corpus review, parser repair, hierarchy-aware chunking, BM25 indexing, embedding-model selection, full tokenizer verification, and implementation of the dense/hybrid retrieval pipeline. The full vector generation run is intentionally waiting for the NVIDIA project PC; reranking, model integration, fine-tuning, evaluation, and the application remain deferred.
+The project has completed source collection, normalization, automated validation, manual corpus review, parser repair, hierarchy-aware chunking, BM25 indexing, embedding-model selection, full tokenizer verification, legal cross-reference extraction, deterministic evidence validation, corpus change reporting, and the PostgreSQL/pgvector deployment path. The full vector generation run is intentionally waiting for the NVIDIA project PC. Evaluation-question authoring and model fine-tuning are also deliberately deferred at the student's request.
 
 ```mermaid
 flowchart TD
@@ -35,8 +35,11 @@ flowchart TD
     U --> V[SQLite FTS5 BM25 index]
     V --> W[Qwen tokenizer audit]
     W --> X[FAISS and hybrid pipeline smoke test]
-    X --> Y[Current stopping point]
-    Y --> Z[Next: full GPU vector build]
+    X --> Y[Legal cross-reference graph]
+    Y --> Z[Evidence and citation contract]
+    Z --> AA[PostgreSQL and pgvector handoff]
+    AA --> AB[Current stopping point]
+    AB --> AC[Next: full GPU vector build]
 ```
 
 ## 1. Scope decisions
@@ -153,11 +156,12 @@ The chunking estimate remains independent of one vendor tokenizer, but the compl
 
 - All three scraper validation reports pass.
 - The final corpus audit has zero errors and eight documented source warnings.
-- All 46 automated scraper, audit, chunking, and retrieval tests pass.
+- All 60 automated scraper, audit, chunking, retrieval, evidence, update, and deployment tests pass.
 - Chunk generation fails on coverage gaps, text/span mismatches, duplicate chunk IDs, or chunks above the configured maximum.
 - Generated corpora and chunks are ignored by Git; compact audit and chunk manifests are retained for reproducibility evidence.
 - The SQLite retrieval index contains exactly 116,064 metadata and FTS rows from the current chunk hash.
 - The Qwen tokenizer audit covers all 116,064 eligible chunks and passes with zero truncation risk at the configured limit.
+- The reference graph contains 153,100 extracted references from 85,598 chunks; 149,298 resolve to a provision in the current corpus and 3,802 remain explicitly unresolved for review.
 
 ## 9. Retrieval indexing decisions
 
@@ -167,12 +171,13 @@ The chunking estimate remains independent of one vendor tokenizer, but the compl
 | Lexical weighting | Citation `8`, hierarchy context `3`, legal text `1` | Exact citations and source hierarchy should outrank incidental body-text matches. |
 | Embedding model | `Qwen/Qwen3-Embedding-0.6B` | Apache-2.0 model, 1,024-dimensional output, instruction-aware queries, long context, and a size suitable for the project PC. |
 | Token ceiling | 1,536 actual Qwen tokens | Full audit measured median 431, p99 826, and maximum 1,227, leaving headroom with no truncation. |
-| Vector index | Exact FAISS `IndexFlatIP` over normalized vectors | Cosine-equivalent exact search is simple and practical for approximately 116,000 vectors; no paid or hosted vector database is needed. |
-| Vector/metadata mapping | FAISS position `n` maps to SQLite `vector_id n+1` | Avoids duplicating metadata while making count and corpus-hash validation deterministic. |
+| Laptop vector smoke test | Exact FAISS `IndexFlatIP` over normalized vectors | Proves the embedding and hybrid pipeline without requiring a database or committing a generated index. |
+| Durable vector store | PostgreSQL with `pgvector`, using `vector(1024)` and cosine distance | Keeps chunks, vectors, references, corpus versions, and query logs together while supporting exact search and an optional HNSW index. |
+| Durable identity | Stable `chunk_id`, independent of SQLite or PostgreSQL row numbers | Embeddings remain associated with the correct text across computers and database reloads. |
 | Hybrid combination | Reciprocal-rank fusion with rank constant 60 | Combines BM25 and dense ranks without pretending their raw scores share a scale. |
 | Publication safety | Atomic SQLite/FAISS output plus source hash and count checks | Stale, partial, or mismatched indexes are rejected instead of queried. |
 
-The SQLite BM25 index is complete and about 430 MB. A real CPU smoke test produced valid 1,024-dimensional normalized vectors and an exact FAISS index, but eight chunks took several minutes. The full 116,064-vector build is therefore deferred to the NVIDIA PC rather than tying up the laptop for an impractical period.
+The SQLite BM25/reference index is complete and about 481 MB. A real CPU smoke test produced valid 1,024-dimensional normalized vectors and an exact FAISS index, but eight chunks took several minutes. The full 116,064-vector build is therefore deferred to the NVIDIA PC. The PostgreSQL embedding job commits every batch, records progress, and resumes by selecting only missing or stale embeddings.
 
 ## 10. Decisions deliberately left for the next phase
 
@@ -180,10 +185,10 @@ The SQLite BM25 index is complete and about 430 MB. A real CPU smoke test produc
 flowchart LR
     A[Validated chunks] --> B[Completed BM25 index]
     A --> C[Completed Qwen tokenizer audit]
-    C --> D[Full FAISS build on NVIDIA PC]
+    C --> D[Full pgvector load on NVIDIA PC]
     B --> E[Hybrid retrieval]
     D --> E
-    E --> I[Reranking and cross-reference expansion]
+    E --> I[Reranking]
     I --> J[Retrieval evaluation set]
     J --> K[Base SLM plus RAG]
     K --> L[Behavioral QLoRA fine-tuning]
@@ -191,27 +196,32 @@ flowchart LR
     M --> N[Pilot application]
 ```
 
-Still undecided or unimplemented:
+Still undecided or intentionally deferred:
 
 - Reranker model and top-k settings.
-- Cross-reference graph construction.
 - Retrieval and answer evaluation datasets.
 - Base SLM size, final QLoRA configuration, and training hardware.
-- Citation validator, answer abstention policy, and user interface.
-- Automated post-session source updates and change reports.
+- Final user interface and model-serving runtime.
+- Scheduling policy for running source updates after legislative sessions.
 
 ## 11. Main implementation evidence
 
-- `outputs/la-legal-scraper/scrape_louisiana_law.py`: collection, parsing, normalization, and structural validation.
-- `outputs/la-legal-scraper/audit_corpus.py`: automated content audit and manual-review interface.
-- `outputs/la-legal-scraper/reprocess_legislative_corpus.py`: safe offline legislative reprocessing.
-- `outputs/la-legal-scraper/chunk_corpus.py`: adaptive hierarchy-aware chunking and exact-span validation.
-- `outputs/la-legal-scraper/retrieval_index.py`: atomic SQLite metadata and BM25 index construction.
-- `outputs/la-legal-scraper/vector_index.py`: Qwen tokenizer audit and exact FAISS vector construction.
-- `outputs/la-legal-scraper/hybrid_search.py`: dense search and reciprocal-rank fusion.
-- `outputs/la-legal-scraper/search_legal_index.py`: inspectable command-line BM25 search.
-- `outputs/la-legal-scraper/test_scrape_louisiana_law.py`: scraper and parser regression tests.
-- `outputs/la-legal-scraper/test_audit_corpus.py`: audit regression tests.
-- `outputs/la-legal-scraper/test_chunk_corpus.py`: chunking regression tests.
-- `outputs/la-legal-scraper/test_retrieval_index.py`: indexing, fusion, and tokenizer-audit regression tests.
-- `outputs/la-legal-scraper/reports/`: compact validation evidence and preserved manual-review results.
+- `src/la_legal_ai/scrape_louisiana_law.py`: collection, parsing, normalization, and structural validation.
+- `src/la_legal_ai/audit_corpus.py`: automated content audit and manual-review interface.
+- `src/la_legal_ai/reprocess_legislative_corpus.py`: safe offline legislative reprocessing.
+- `src/la_legal_ai/chunk_corpus.py`: adaptive hierarchy-aware chunking and exact-span validation.
+- `src/la_legal_ai/retrieval_index.py`: atomic SQLite metadata and BM25 index construction.
+- `src/la_legal_ai/vector_index.py`: Qwen tokenizer audit and exact FAISS vector construction.
+- `src/la_legal_ai/hybrid_search.py`: dense search and reciprocal-rank fusion.
+- `src/la_legal_ai/search_legal_index.py`: inspectable command-line BM25 search.
+- `src/la_legal_ai/legal_references.py`: normalized legal-citation extraction and graph expansion.
+- `src/la_legal_ai/evidence_contract.py`: grounded answer schema and deterministic provenance validation.
+- `src/la_legal_ai/corpus_change_report.py`: validated before/after source change reporting.
+- `src/la_legal_ai/postgres_store.py`: PostgreSQL/pgvector migration, loading, and vector search adapter.
+- `src/la_legal_ai/embed_postgres.py`: resumable, database-checkpointed GPU embedding job.
+- `src/la_legal_ai/project_preflight.py`: laptop-to-PC readiness verification.
+- `tests/test_scrape_louisiana_law.py`: scraper and parser regression tests.
+- `tests/test_audit_corpus.py`: audit regression tests.
+- `tests/test_chunk_corpus.py`: chunking regression tests.
+- `tests/test_retrieval_index.py`: indexing, fusion, and tokenizer-audit regression tests.
+- `reports/`: compact validation evidence and preserved manual-review results.

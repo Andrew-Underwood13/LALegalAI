@@ -1,0 +1,217 @@
+{
+  "status": "passed",
+  "chunks_sha256": "721f8b6ee2de45988f876944e58187c64402fdfa30b23718c34a23edf1a4ae01",
+  "schema_version": 1,
+  "stored_references": 153100,
+  "source_chunks_with_references": 85598,
+  "unique_target_citations": 53693,
+  "resolved_references": 149298,
+  "unresolved_references": 3802,
+  "reference_types": {
+    "revised_statute": 138672,
+    "administrative_code": 12067,
+    "constitution": 2361
+  },
+  "top_unresolved_citations": [
+    {
+      "citation": "LAC 33:III.3003",
+      "occurrences": 156
+    },
+    {
+      "citation": "RS 30:753",
+      "occurrences": 118
+    },
+    {
+      "citation": "RS 3:1354",
+      "occurrences": 49
+    },
+    {
+      "citation": "LAC 33:IX.4901",
+      "occurrences": 43
+    },
+    {
+      "citation": "LAC 33:III.5112",
+      "occurrences": 37
+    },
+    {
+      "citation": "LAC 33:V.3009-3015",
+      "occurrences": 37
+    },
+    {
+      "citation": "RS 30:751-757",
+      "occurrences": 36
+    },
+    {
+      "citation": "RS 33:486.1",
+      "occurrences": 27
+    },
+    {
+      "citation": "RS 38:3091-R.S",
+      "occurrences": 25
+    },
+    {
+      "citation": "RS 51:2370-2370.16",
+      "occurrences": 23
+    },
+    {
+      "citation": "RS 30:751",
+      "occurrences": 22
+    },
+    {
+      "citation": "LAC 33:III.2799",
+      "occurrences": 20
+    },
+    {
+      "citation": "LAC 33:III.5122",
+      "occurrences": 19
+    },
+    {
+      "citation": "LAC 33:III.5611",
+      "occurrences": 19
+    },
+    {
+      "citation": "LAC 33:III.5116",
+      "occurrences": 16
+    },
+    {
+      "citation": "LAC 33:III.507",
+      "occurrences": 15
+    },
+    {
+      "citation": "RS 26:32",
+      "occurrences": 15
+    },
+    {
+      "citation": "LAC 33:III.919",
+      "occurrences": 14
+    },
+    {
+      "citation": "RS 30:1140",
+      "occurrences": 14
+    },
+    {
+      "citation": "RS 30:1D",
+      "occurrences": 14
+    },
+    {
+      "citation": "RS 40:883",
+      "occurrences": 14
+    },
+    {
+      "citation": "RS 3:450.3",
+      "occurrences": 13
+    },
+    {
+      "citation": "RS 42:702",
+      "occurrences": 13
+    },
+    {
+      "citation": "RS 6:237",
+      "occurrences": 13
+    },
+    {
+      "citation": "LAC 33:III.2705",
+      "occurrences": 12
+    },
+    {
+      "citation": "LAC 33:III.2713",
+      "occurrences": 12
+    },
+    {
+      "citation": "LAC 33:III.504",
+      "occurrences": 12
+    },
+    {
+      "citation": "RS 3:410",
+      "occurrences": 12
+    },
+    {
+      "citation": "RS 46:2122B",
+      "occurrences": 12
+    },
+    {
+      "citation": "RS 46:2127B1",
+      "occurrences": 12
+    },
+    {
+      "citation": "LAC 33:III.535.A",
+      "occurrences": 11
+    },
+    {
+      "citation": "LAC 33:V.1755-1761",
+      "occurrences": 11
+    },
+    {
+      "citation": "RS 37:3706-R.S",
+      "occurrences": 11
+    },
+    {
+      "citation": "LAC 33:III.2707.A",
+      "occurrences": 10
+    },
+    {
+      "citation": "LAC 33:III.921.A.Good",
+      "occurrences": 10
+    },
+    {
+      "citation": "RS 38:3099",
+      "occurrences": 10
+    },
+    {
+      "citation": "RS 3:415",
+      "occurrences": 10
+    },
+    {
+      "citation": "LAC 33:III.5103",
+      "occurrences": 9
+    },
+    {
+      "citation": "LAC 33:III.517",
+      "occurrences": 9
+    },
+    {
+      "citation": "RS 38:2091-R.S",
+      "occurrences": 9
+    },
+    {
+      "citation": "LAC 28:CLXV.139",
+      "occurrences": 8
+    },
+    {
+      "citation": "LAC 33:III.1410",
+      "occurrences": 8
+    },
+    {
+      "citation": "LAC 33:III.529",
+      "occurrences": 8
+    },
+    {
+      "citation": "RS 13:30",
+      "occurrences": 8
+    },
+    {
+      "citation": "RS 30:2001et",
+      "occurrences": 8
+    },
+    {
+      "citation": "RS 38:90",
+      "occurrences": 8
+    },
+    {
+      "citation": "RS 40:891",
+      "occurrences": 8
+    },
+    {
+      "citation": "RS 46:4101",
+      "occurrences": 8
+    },
+    {
+      "citation": "RS 48:295",
+      "occurrences": 8
+    },
+    {
+      "citation": "CONST 14 15.1",
+      "occurrences": 7
+    }
+  ]
+}

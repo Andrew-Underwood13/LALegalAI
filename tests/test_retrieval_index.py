@@ -6,9 +6,9 @@ import unittest
 from contextlib import closing
 from pathlib import Path
 
-from retrieval_index import build_index, fts_query, lexical_search
-from hybrid_search import reciprocal_rank_fusion
-from vector_index import audit_token_lengths
+from la_legal_ai.hybrid_search import reciprocal_rank_fusion
+from la_legal_ai.retrieval_index import build_index, fts_query, lexical_search
+from la_legal_ai.vector_index import audit_token_lengths
 
 
 def chunk(chunk_id: str, citation: str, heading: str, text: str, eligible: bool = True) -> dict:

@@ -10,15 +10,14 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any
 
-from retrieval_index import DEFAULT_INDEX
+from .paths import INDEXES_DIR, REPORTS_DIR
+from .retrieval_index import DEFAULT_INDEX
 
 
 DEFAULT_MODEL = "Qwen/Qwen3-Embedding-0.6B"
-DEFAULT_VECTOR_INDEX = Path(__file__).parents[2] / "indexes" / "legal_vectors.faiss"
-DEFAULT_MANIFEST = Path(__file__).parents[2] / "indexes" / "legal_vectors.manifest.json"
-DEFAULT_TOKEN_AUDIT = (
-    Path(__file__).parent / "reports" / "retrieval-index" / "tokenizer_audit.json"
-)
+DEFAULT_VECTOR_INDEX = INDEXES_DIR / "legal_vectors.faiss"
+DEFAULT_MANIFEST = INDEXES_DIR / "legal_vectors.manifest.json"
+DEFAULT_TOKEN_AUDIT = REPORTS_DIR / "retrieval-index" / "tokenizer_audit.json"
 DEFAULT_MAX_SEQUENCE_LENGTH = 1536
 
 
@@ -38,7 +37,7 @@ def load_dependencies() -> tuple[Any, Any, Any]:
     except ImportError as error:
         raise RuntimeError(
             "Vector dependencies are not installed. Create the separate retrieval "
-            "environment described in README.md and install requirements-retrieval.txt."
+            "environment described in docs/PIPELINE_GUIDE.md and install requirements/retrieval.txt."
         ) from error
     return faiss, numpy, SentenceTransformer
 

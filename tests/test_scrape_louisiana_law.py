@@ -4,7 +4,7 @@ import zipfile
 from io import BytesIO
 from pathlib import Path
 
-from scrape_louisiana_law import (
+from la_legal_ai.scrape_louisiana_law import (
     LAC_SECTION_MARKER,
     LAC_TABLE_END_MARKER,
     LAC_TABLE_START_MARKER,

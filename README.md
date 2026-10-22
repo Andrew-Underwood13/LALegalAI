@@ -15,9 +15,15 @@ The project covers:
 
 ## Repository Layout
 
-- `outputs/la-legal-scraper/`: collection, audit, chunking, retrieval-index source, tests, requirements, and documentation
-- `work/`: generated smoke-test artifacts; ignored by Git
-- `outputs/la-legal-scraper/data/`: generated full corpora and raw source cache; ignored by Git
+- `src/la_legal_ai/`: scraper, validation, chunking, retrieval, and database code
+- `tests/`: automated regression tests
+- `data/`: generated corpora, raw source cache, and chunks; ignored by Git
+- `reports/`: compact validation evidence and manual-review results
+- `database/migrations/`: PostgreSQL and pgvector schema migrations
+- `web/`: local retrieval workbench interface
+- `requirements/`: dependency files grouped by runtime purpose
+- `docs/`: detailed workflow and technical decisions
+- `indexes/` and `work/`: generated local artifacts; ignored by Git
 
 Additional directories for evaluation, training, and the application will be added as those components are implemented.
 
@@ -25,10 +31,10 @@ Additional directories for evaluation, training, and the application will be add
 
 Generated corpora, source caches, vector indexes, virtual environments, and model weights are intentionally excluded from ordinary Git history because they are large and reproducible. Source code, dependency files, evaluation datasets, training-data construction logic, configuration files, tests, documentation, and summary results should be committed.
 
-See [the scraper documentation](outputs/la-legal-scraper/README.md) for setup and execution instructions.
+See [the pipeline guide](docs/PIPELINE_GUIDE.md) for setup and execution instructions.
 
-See [the technical decision map](TECHNICAL_DECISION_MAP.md) for the choices, validation evidence, known source limitations, and remaining decision gates through the current retrieval-index milestone.
+See [the technical decision map](docs/TECHNICAL_DECISION_MAP.md) for the choices, validation evidence, known source limitations, and remaining decision gates through the current retrieval-index milestone.
 
 ## Status
 
-Corpus scraping, validation, manual review, parser repair, hierarchy-aware chunking, BM25 indexing, tokenizer verification, and the local dense/hybrid retrieval pipeline are implemented. The chunker has produced 116,560 validated chunks from 73,852 source records; 116,064 are retrieval eligible. The full FAISS vector build is intentionally waiting for the NVIDIA project PC. Reranking, retrieval evaluation, model integration, fine-tuning, and the application remain planned work.
+Corpus scraping, validation, manual review, parser repair, hierarchy-aware chunking, BM25 indexing, tokenizer verification, cross-reference expansion, evidence validation, corpus change reporting, and the PostgreSQL/pgvector deployment path are implemented. The chunker produced 116,560 validated chunks from 73,852 source records; 116,064 are retrieval eligible. The full reference graph contains 153,100 citations, including 149,298 resolved links. Full embedding generation, retrieval evaluation, model integration, behavioral fine-tuning, and the final application remain planned work.

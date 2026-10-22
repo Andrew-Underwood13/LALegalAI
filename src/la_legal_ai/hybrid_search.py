@@ -9,8 +9,9 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any
 
-from retrieval_index import DEFAULT_INDEX, lexical_search
-from vector_index import (
+from .legal_references import expand_results_with_references
+from .retrieval_index import DEFAULT_INDEX, lexical_search
+from .vector_index import (
     DEFAULT_MANIFEST,
     DEFAULT_MODEL,
     DEFAULT_VECTOR_INDEX,
@@ -95,6 +96,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--limit", type=int, default=10)
     parser.add_argument("--candidates", type=int, default=50)
     parser.add_argument("--device", choices=("cpu", "cuda", "mps"))
+    parser.add_argument("--expand-references", action="store_true")
+    parser.add_argument("--reference-limit", type=int, default=20)
     return parser.parse_args()
 
 
@@ -131,6 +134,14 @@ def main() -> int:
         results = hybrid_search(
             connection, model, vector_index, args.query, args.candidates, args.limit
         )
+        for result in results:
+            result["retrieval_origin"] = "hybrid"
+        if args.expand_references:
+            results.extend(
+                expand_results_with_references(
+                    connection, results, max_expanded_results=args.reference_limit
+                )
+            )
 
     for rank, result in enumerate(results, 1):
         heading = result["section_heading"] or "(no heading)"
@@ -138,11 +149,16 @@ def main() -> int:
             " ".join(result["text"].split()), width=260, placeholder=" ..."
         )
         print(f"{rank}. {result['citation']} - {heading}")
-        print(
-            f"   RRF: {result['rrf_score']:.5f}  "
-            f"BM25 rank: {result['lexical_rank'] or '-'}  "
-            f"dense rank: {result['dense_rank'] or '-'}"
-        )
+        if result.get("retrieval_origin") == "cross_reference":
+            print(
+                f"   linked from {result.get('referenced_by_citation') or 'retrieved provision'}"
+            )
+        else:
+            print(
+                f"   RRF: {result['rrf_score']:.5f}  "
+                f"BM25 rank: {result['lexical_rank'] or '-'}  "
+                f"dense rank: {result['dense_rank'] or '-'}"
+            )
         print(f"   {preview}")
         print(f"   {result['source_url']}")
     return 0

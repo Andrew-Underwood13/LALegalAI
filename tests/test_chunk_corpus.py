@@ -1,7 +1,7 @@
 import hashlib
 import unittest
 
-from chunk_corpus import chunk_record, estimate_tokens, validate_record_chunks
+from la_legal_ai.chunk_corpus import chunk_record, estimate_tokens, validate_record_chunks
 
 
 def sample_record(text: str, **overrides: object) -> dict[str, object]:

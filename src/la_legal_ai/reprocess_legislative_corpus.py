@@ -5,7 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from scrape_louisiana_law import (
+from .scrape_louisiana_law import (
     clean_legis_document_text,
     normalize_revised_statute_citation,
     now_utc,

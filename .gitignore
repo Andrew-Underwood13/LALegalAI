@@ -5,6 +5,7 @@ venv/
 scraper-env/
 __pycache__/
 *.py[cod]
+*.egg-info/
 .pytest_cache/
 .mypy_cache/
 
@@ -12,11 +13,12 @@ __pycache__/
 .env
 .env.*
 !.env.example
+.test-tmp/
 .idea/
 .vscode/
 
 # Generated legal corpora and retrieval indexes
-/outputs/la-legal-scraper/data/
+/data/
 /work/
 /indexes/
 /vector_store/

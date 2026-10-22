@@ -10,6 +10,8 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
+from .paths import DATA_DIR, REPORTS_DIR
+
 
 CORPUS_FILES = {
     "constitution": "constitution.jsonl",
@@ -470,10 +472,10 @@ def chunk_corpora(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Create validated legal RAG chunks.")
-    parser.add_argument("--data-dir", type=Path, default=Path("data"))
-    parser.add_argument("--output", type=Path, default=Path("data/chunks/legal_chunks.jsonl"))
+    parser.add_argument("--data-dir", type=Path, default=DATA_DIR)
+    parser.add_argument("--output", type=Path, default=DATA_DIR / "chunks" / "legal_chunks.jsonl")
     parser.add_argument(
-        "--manifest", type=Path, default=Path("reports/chunk-audit/chunking_manifest.json")
+        "--manifest", type=Path, default=REPORTS_DIR / "chunk-audit" / "chunking_manifest.json"
     )
     parser.add_argument("--target-tokens", type=int, default=500)
     parser.add_argument("--max-tokens", type=int, default=750)
