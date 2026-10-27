@@ -108,8 +108,8 @@ def inspect_project(deep_hash_check: bool = False) -> dict[str, Any]:
         "checks": checks,
         "intentionally_deferred": [
             "full Qwen embedding generation",
-            "evaluation and validation question datasets",
-            "SLM inference and behavioral QLoRA fine-tuning",
+            "reviewed training, evaluation, and validation datasets",
+            "QLoRA execution and model evaluation on DGX Spark",
         ],
     }
 

@@ -1,0 +1,12 @@
+.git
+.venv*
+data
+indexes
+models
+checkpoints
+adapters
+artifacts
+work
+outputs
+__pycache__
+*.pyc

@@ -156,7 +156,7 @@ The chunking estimate remains independent of one vendor tokenizer, but the compl
 
 - All three scraper validation reports pass.
 - The final corpus audit has zero errors and eight documented source warnings.
-- All 60 automated scraper, audit, chunking, retrieval, evidence, update, and deployment tests pass.
+- All 65 automated scraper, audit, chunking, retrieval, evidence, DGX runtime, update, and deployment tests pass.
 - Chunk generation fails on coverage gaps, text/span mismatches, duplicate chunk IDs, or chunks above the configured maximum.
 - Generated corpora and chunks are ignored by Git; compact audit and chunk manifests are retained for reproducibility evidence.
 - The SQLite retrieval index contains exactly 116,064 metadata and FTS rows from the current chunk hash.

@@ -1,6 +1,7 @@
 # Python environments and caches
 .venv/
 .venv-rag/
+.venv-dgx/
 venv/
 scraper-env/
 __pycache__/

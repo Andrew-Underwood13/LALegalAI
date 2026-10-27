@@ -1,0 +1,14 @@
+ARG NGC_PYTORCH_IMAGE=nvcr.io/nvidia/pytorch:25.10-py3
+FROM ${NGC_PYTORCH_IMAGE}
+
+WORKDIR /workspace/project
+COPY requirements ./requirements
+COPY pyproject.toml ./pyproject.toml
+COPY src ./src
+RUN python -m pip install --upgrade pip setuptools wheel && \
+    python -m pip install -r requirements/training.txt && \
+    python -m pip install -r requirements/serving.txt && \
+    python -m pip install -r requirements/postgres.txt && \
+    python -m pip install -e .
+
+CMD ["bash"]

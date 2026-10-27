@@ -3,236 +3,270 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Louisiana Legal Research Workbench</title>
+  <title>Louisiana Legal AI</title>
+  <meta name="theme-color" content="#123f36">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23123f36'/%3E%3Cpath d='M13 14h38v36H13z' fill='none' stroke='%23d7b66a' stroke-width='2'/%3E%3Cpath d='M20 20v22h25M27 20v22' fill='none' stroke='white' stroke-width='3' stroke-linecap='square'/%3E%3Cpath d='M34 22h10M34 29h10M34 36h7' stroke='%23d7b66a' stroke-width='2'/%3E%3C/svg%3E">
   <style>
     :root {
       color-scheme: light;
-      --ink: #172128;
-      --muted: #607078;
-      --line: #cfd8dc;
-      --paper: #f7f8f6;
-      --panel: #ffffff;
-      --accent: #006b5f;
-      --accent-dark: #004f47;
-      --gold: #b8871b;
-      --soft: #e9f2ef;
-      --warn: #8b4d10;
+      --ink: #182229;
+      --muted: #5f6d74;
+      --faint: #7d898e;
+      --line: #d8dee0;
+      --line-strong: #bec8cb;
+      --canvas: #f3f5f4;
+      --surface: #ffffff;
+      --surface-soft: #eef3f1;
+      --green: #174b3f;
+      --green-strong: #0d3b32;
+      --teal: #08766b;
+      --blue: #245b83;
+      --gold: #b8892e;
+      --gold-soft: #f7f0df;
+      --danger: #8a3d2d;
+      --danger-soft: #fff1ed;
+      --shadow: 0 14px 34px rgba(24, 45, 40, .09);
+      --shadow-soft: 0 4px 14px rgba(24, 45, 40, .06);
     }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-width: 320px;
-      background: var(--paper);
-      color: var(--ink);
-      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
-    }
-    header {
-      border-bottom: 4px solid var(--gold);
-      background: #153c36;
-      color: white;
-    }
-    .header-inner, main { width: min(1180px, calc(100% - 32px)); margin: 0 auto; }
-    .header-inner { min-height: 86px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-    h1 { margin: 0; min-width: 0; max-width: 100%; font-family: Georgia, serif; font-size: 30px; font-weight: 600; letter-spacing: 0; }
-    .status { display: flex; align-items: center; gap: 8px; color: #dce9e5; white-space: nowrap; }
-    .status-dot { width: 9px; height: 9px; border-radius: 50%; background: #79d2aa; }
-    main { padding: 28px 0 52px; }
-    .search-band { border-bottom: 1px solid var(--line); padding-bottom: 22px; }
-    form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
-    input[type="search"] {
-      min-width: 0;
-      height: 48px;
-      border: 1px solid #91a0a5;
-      border-radius: 4px;
-      padding: 0 14px;
-      background: white;
-      color: var(--ink);
-      font: inherit;
-      font-size: 16px;
-    }
-    input[type="search"]:focus { outline: 3px solid #a8d4ca; border-color: var(--accent); }
-    button {
-      min-height: 42px;
-      border: 1px solid var(--accent);
-      border-radius: 4px;
-      padding: 0 18px;
-      background: var(--accent);
-      color: white;
-      font: inherit;
-      font-weight: 650;
-      cursor: pointer;
-    }
-    button:hover { background: var(--accent-dark); }
-    button:disabled { opacity: .55; cursor: wait; }
-    button.secondary { background: white; color: var(--accent-dark); }
-    .controls { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 18px; color: var(--muted); }
-    .controls label { display: flex; align-items: center; gap: 7px; }
-    select { border: 1px solid #aab6ba; border-radius: 4px; background: white; padding: 6px 28px 6px 8px; color: var(--ink); }
-    .summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px 0 10px; }
-    .summary p { margin: 0; color: var(--muted); }
-    .summary-actions { display: none; gap: 8px; }
-    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; }
-    .results { min-width: 0; }
-    article { padding: 18px 0 20px; border-bottom: 1px solid var(--line); }
+    html, body { height: 100%; }
+    body { margin: 0; min-width: 320px; overflow: hidden; background: var(--canvas); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--blue); }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .app-shell { display: grid; grid-template-columns: 272px minmax(0, 1fr); min-height: 100%; }
+    .sidebar { display: flex; min-width: 0; flex-direction: column; border-right: 1px solid #28594f; background: var(--green-strong); color: white; }
+    .brand { display: flex; align-items: center; gap: 13px; min-height: 92px; padding: 18px 20px; border-bottom: 1px solid rgba(255, 255, 255, .13); }
+    .brand-mark { display: block; width: 46px; height: 46px; flex: 0 0 46px; filter: drop-shadow(0 5px 10px rgba(0, 0, 0, .16)); }
+    .brand-copy { min-width: 0; }
+    .brand-name { display: block; font-family: Georgia, serif; font-size: 18px; font-weight: 700; line-height: 1.2; }
+    .brand-subtitle { display: block; margin-top: 4px; color: #b9d2cc; font-size: 11px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; }
+    .nav-label { padding: 20px 20px 7px; color: #91b5ad; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .nav { display: grid; gap: 4px; padding: 0 10px; }
+    .nav-button { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; width: 100%; min-height: 52px; border: 1px solid transparent; border-radius: 6px; padding: 8px 11px; background: transparent; color: #dce9e5; text-align: left; }
+    .nav-button:hover { background: rgba(255, 255, 255, .07); }
+    .nav-button.active { border-color: rgba(255, 255, 255, .15); background: #245f52; color: white; box-shadow: inset 3px 0 0 #d7b66a; }
+    .nav-symbol { display: grid; width: 24px; height: 24px; place-items: center; }
+    .nav-symbol svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+    .nav-title { display: block; font-weight: 650; }
+    .nav-detail { display: block; color: #abc6c0; font-size: 11px; }
+    .sidebar-status { margin-top: auto; padding: 16px 18px 20px; border-top: 1px solid rgba(255, 255, 255, .13); color: #b9d2cc; font-size: 12px; }
+    .status-line { display: flex; align-items: center; gap: 8px; color: #e4efec; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #6fd0a5; box-shadow: 0 0 0 3px rgba(111, 208, 165, .14); }
+    .sidebar-status p { margin: 8px 0 0; }
+    .workspace { position: relative; min-width: 0; height: 100vh; overflow: hidden; }
+    .workspace::before { position: absolute; z-index: 5; top: 0; right: 0; left: 0; height: 3px; background: #b8892e; content: ""; }
+    .view { display: none; height: 100%; }
+    .view.active { display: flex; flex-direction: column; }
+    .mobile-header { display: none; }
+    .assistant-header, .research-header { display: flex; min-height: 78px; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 1px solid var(--line); padding: 14px 32px; background: rgba(255, 255, 255, .96); }
+    .page-heading { min-width: 0; }
+    .page-heading h1 { margin: 0; font-family: Georgia, serif; font-size: 23px; line-height: 1.25; letter-spacing: 0; }
+    .page-heading p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+    .corpus-status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .corpus-status strong { color: var(--ink); }
+    .conversation { flex: 1; overflow-y: auto; padding: 30px max(28px, calc((100% - 960px) / 2)) 176px; scroll-behavior: smooth; }
+    .welcome { max-width: 780px; margin: 6vh auto 0; text-align: center; }
+    .welcome-mark { display: block; width: 62px; height: 62px; margin: 0 auto 20px; filter: drop-shadow(0 10px 18px rgba(20, 63, 54, .16)); }
+    .welcome-kicker { display: block; margin-bottom: 9px; color: var(--teal); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .welcome h2 { margin: 0; font-family: Georgia, serif; font-size: 34px; line-height: 1.2; letter-spacing: 0; }
+    .welcome > p { max-width: 620px; margin: 12px auto 24px; color: var(--muted); }
+    .suggestions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; text-align: left; }
+    .suggestion { position: relative; min-height: 76px; overflow: hidden; border: 1px solid var(--line); border-radius: 7px; padding: 14px 42px 14px 16px; background: var(--surface); color: var(--ink); text-align: left; box-shadow: var(--shadow-soft); transition: border-color .16s ease, transform .16s ease, box-shadow .16s ease; }
+    .suggestion::after { position: absolute; top: 50%; right: 16px; width: 7px; height: 7px; border-top: 2px solid #7d9891; border-right: 2px solid #7d9891; content: ""; transform: translateY(-50%) rotate(45deg); }
+    .suggestion:hover { border-color: var(--teal); background: #fbfdfc; box-shadow: 0 9px 22px rgba(24, 45, 40, .1); transform: translateY(-1px); }
+    .suggestion strong { display: block; margin-bottom: 2px; color: var(--green); }
+    .suggestion span { color: var(--muted); font-size: 12px; }
+    .message { display: grid; max-width: 860px; margin: 0 auto 24px; }
+    .message-user { justify-items: end; }
+    .message-label { margin-bottom: 6px; color: var(--faint); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .user-bubble { max-width: 74%; border-radius: 6px 6px 2px 6px; padding: 11px 14px; background: var(--green); color: white; }
+    .assistant-message { border-left: 3px solid var(--teal); padding: 2px 0 2px 18px; }
+    .assistant-message h3 { margin: 0 0 6px; font-family: Georgia, serif; font-size: 20px; }
+    .assistant-message > p { margin: 0; color: #344249; }
+    .retrieval-note { margin-top: 12px; border: 1px solid #c5d6d2; border-radius: 5px; padding: 10px 12px; background: var(--surface-soft); color: #3e514c; font-size: 13px; }
+    .source-list { display: grid; gap: 8px; margin-top: 16px; }
+    .source-item { border: 1px solid var(--line); border-radius: 7px; padding: 14px 16px; background: var(--surface); box-shadow: var(--shadow-soft); }
+    .source-item:hover { border-color: #9db9b3; }
+    .source-top { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+    .source-item a { color: var(--green); font-family: Georgia, serif; font-size: 16px; font-weight: 700; }
+    .source-origin { color: var(--faint); font-size: 11px; white-space: nowrap; }
+    .source-heading { margin: 3px 0 5px; color: #405057; font-size: 13px; font-weight: 650; }
+    .source-excerpt { margin: 0; color: var(--muted); font-size: 13px; }
+    .source-more { margin-top: 12px; border: 0; padding: 0; background: transparent; color: var(--blue); font-weight: 650; }
+    .message-error { border-left-color: var(--danger); background: var(--danger-soft); padding: 14px 16px; }
+    .composer-wrap { position: absolute; right: 0; bottom: 0; left: 272px; padding: 22px max(28px, calc((100% - 960px) / 2)) 17px; background: linear-gradient(to bottom, rgba(243, 245, 244, 0), var(--canvas) 24%); }
+    .composer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; border: 1px solid #99aaa7; border-radius: 7px; padding: 9px; background: var(--surface); box-shadow: 0 16px 38px rgba(24, 45, 40, .12); }
+    .composer textarea { width: 100%; min-height: 46px; max-height: 132px; resize: none; border: 0; padding: 11px 10px 8px; background: transparent; color: var(--ink); line-height: 1.4; outline: 0; }
+    .composer textarea::placeholder { color: #7f8a8f; }
+    .primary-button { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--teal); border-radius: 5px; padding: 0 17px; background: var(--teal); color: white; font-weight: 700; box-shadow: 0 4px 10px rgba(8, 118, 107, .16); }
+    .button-icon { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; }
+    .primary-button:hover { background: #05675e; }
+    .primary-button:disabled { cursor: wait; opacity: .58; }
+    .composer-footnote { margin: 7px 4px 0; color: var(--faint); font-size: 11px; text-align: center; }
+    .research-view { background: var(--surface); }
+    .research-body { flex: 1; overflow-y: auto; }
+    .research-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 10px; border-bottom: 1px solid var(--line); padding: 18px 28px; background: #fafbfa; }
+    .research-controls input[type="search"] { min-width: 0; height: 42px; border: 1px solid var(--line-strong); border-radius: 5px; padding: 0 12px; color: var(--ink); background: white; }
+    input:focus, select:focus, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid rgba(8, 118, 107, .22); outline-offset: 1px; }
+    .control-field { display: flex; align-items: center; gap: 7px; color: var(--muted); white-space: nowrap; }
+    .control-field select { height: 42px; border: 1px solid var(--line-strong); border-radius: 5px; padding: 0 28px 0 9px; color: var(--ink); background: white; }
+    .control-check { padding: 0 8px; }
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--line); background: var(--surface); }
+    .metric { min-width: 0; padding: 15px 22px; border-right: 1px solid var(--line); }
+    .metric:last-child { border-right: 0; }
+    .metric-label { display: block; color: var(--faint); font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+    .metric-value { display: block; margin-top: 3px; font-size: 20px; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .research-layout { display: grid; grid-template-columns: minmax(0, 1fr) 270px; min-height: 0; }
+    .research-results { min-width: 0; padding: 0 28px 48px; }
+    .research-summary { display: flex; min-height: 62px; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); color: var(--muted); }
+    .secondary-button { min-height: 36px; border: 1px solid var(--line-strong); border-radius: 5px; padding: 0 13px; background: white; color: var(--green); font-weight: 700; }
+    .secondary-button:hover { border-color: var(--teal); background: #f7fbfa; }
+    .research-result { padding: 18px 0 20px; border-bottom: 1px solid var(--line); }
     .result-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
-    article h2 { margin: 0; font-family: Georgia, serif; font-size: 19px; line-height: 1.3; letter-spacing: 0; }
-    article h2 a { color: var(--accent-dark); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-    .relevance { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .metadata { margin: 7px 0 10px; display: flex; flex-wrap: wrap; gap: 7px; }
-    .tag { border: 1px solid #b9c6c8; border-radius: 3px; padding: 2px 6px; color: #46565c; background: white; font-size: 12px; }
-    .tag.linked { border-color: #d2b16a; color: #765412; background: #fffaf0; }
-    .excerpt { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-    aside { border-left: 1px solid var(--line); padding-left: 22px; }
-    aside h2 { margin: 0 0 8px; font-size: 15px; letter-spacing: 0; text-transform: uppercase; color: #3f5057; }
-    aside p { margin: 0 0 18px; color: var(--muted); }
-    .metric { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 9px 0; border-bottom: 1px solid #dde4e6; }
-    .metric strong { font-variant-numeric: tabular-nums; }
-    .empty { margin-top: 34px; padding: 28px 0; border-top: 1px solid var(--line); color: var(--muted); }
-    .error { margin-top: 18px; padding: 12px; border-left: 4px solid var(--warn); background: #fff4e8; color: #63360c; }
-    @media (max-width: 760px) {
-      .header-inner, main { width: auto; margin-left: 16px; margin-right: 16px; }
-      .header-inner { min-height: 76px; align-items: flex-start; flex-direction: column; justify-content: center; gap: 3px; }
-      h1 { font-size: 18px; line-height: 1.25; }
-      .status { font-size: 13px; }
-      form { grid-template-columns: 1fr; }
-      form button { height: 46px; }
-      .layout { grid-template-columns: 1fr; }
-      aside { border-left: 0; border-top: 1px solid var(--line); padding: 20px 0 0; }
+    .result-title { margin: 0; font-family: Georgia, serif; font-size: 18px; line-height: 1.35; }
+    .result-title a { color: var(--green); text-underline-offset: 3px; }
+    .relevance { color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .metadata { display: flex; flex-wrap: wrap; gap: 6px; margin: 7px 0 10px; }
+    .tag { border: 1px solid #bdc8ca; border-radius: 3px; padding: 2px 6px; background: #f9fbfa; color: #4f5e64; font-size: 11px; }
+    .tag.linked { border-color: #d8bd80; background: var(--gold-soft); color: #73571d; }
+    .result-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: #2d393f; }
+    .research-aside { border-left: 1px solid var(--line); padding: 20px; background: #fafbfa; }
+    .research-aside h2 { margin: 0 0 7px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+    .research-aside p { margin: 0 0 22px; color: var(--muted); font-size: 13px; }
+    .aside-rule { margin: 20px 0; border: 0; border-top: 1px solid var(--line); }
+    .empty-state { padding: 44px 0; color: var(--muted); }
+    .error-box { margin-top: 18px; border-left: 4px solid var(--danger); padding: 12px 14px; background: var(--danger-soft); color: #6c3024; }
+    .coverage-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 18px 0 24px; }
+    .coverage-item { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #cbd5d2; border-radius: 999px; padding: 5px 9px; background: rgba(255,255,255,.72); color: #52625f; font-size: 11px; font-weight: 650; }
+    .coverage-item::before { width: 6px; height: 6px; border-radius: 50%; background: #2c9a79; content: ""; }
+    @media (max-width: 900px) {
+      .app-shell { grid-template-columns: 224px minmax(0, 1fr); }
+      .composer-wrap { left: 224px; }
+      .research-controls { grid-template-columns: minmax(0, 1fr) auto; }
+      .research-layout { grid-template-columns: 1fr; }
+      .research-aside { border-top: 1px solid var(--line); border-left: 0; }
+    }
+    @media (max-width: 680px) {
+      body { overflow-y: auto; overflow-x: hidden; }
+      .app-shell { display: block; min-height: 100vh; }
+      .sidebar { display: none; }
+      .workspace, .view, .conversation, .research-body { width: 100%; max-width: 100%; }
+      .workspace { height: 100vh; overflow-x: hidden; }
+      .mobile-header { display: flex; min-height: 64px; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #28594f; padding: 9px 14px; background: var(--green-strong); color: white; }
+      .mobile-brand { display: flex; align-items: center; gap: 8px; font-family: Georgia, serif; font-size: 16px; font-weight: 700; }
+      .mobile-brand svg { width: 34px; height: 34px; }
+      .mobile-tabs { display: flex; gap: 3px; border: 1px solid rgba(255,255,255,.24); border-radius: 5px; padding: 3px; }
+      .mobile-tab { min-height: 32px; border: 0; border-radius: 3px; padding: 0 9px; background: transparent; color: #cbe0da; font-size: 12px; }
+      .mobile-tab.active { background: white; color: var(--green); font-weight: 700; }
+      .assistant-header, .research-header { min-height: 64px; padding: 10px 16px; }
+      .page-heading h1 { font-size: 18px; }
+      .page-heading p, .corpus-status { display: none; }
+      .conversation { padding: 18px 14px 170px; }
+      .welcome { margin-top: 0; }
+      .welcome-mark { width: 48px; height: 48px; margin-bottom: 10px; }
+      .welcome-kicker { margin-bottom: 5px; }
+      .welcome h2 { font-size: 24px; }
+      .welcome > p { margin: 8px auto 14px; font-size: 13px; }
+      .coverage-row { margin: 12px 0 15px; }
+      .suggestions { grid-template-columns: 1fr; }
+      .suggestion { min-height: 68px; }
+      .user-bubble { max-width: 90%; }
+      .assistant-message { padding-left: 13px; }
+      .source-top { display: block; }
+      .source-origin { display: block; margin-top: 4px; }
+      .composer-wrap { left: 0; padding: 14px 12px 11px; }
+      .composer { grid-template-columns: minmax(0, 1fr) auto; }
+      .composer-footnote { display: none; }
+      .research-controls { grid-template-columns: 1fr 1fr; padding: 14px 16px; }
+      .research-controls input { grid-column: 1 / -1; }
+      .control-check { padding: 0; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metric { padding: 12px 15px; }
+      .metric:nth-child(2) { border-right: 0; }
+      .metric:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+      .research-results { padding: 0 16px 36px; }
+      .research-summary { align-items: flex-start; flex-direction: column; padding: 14px 0; }
       .result-top { display: block; }
-      .relevance { display: inline-block; margin-top: 5px; }
-      .summary { align-items: flex-start; flex-direction: column; }
+      .relevance { display: block; margin-top: 5px; }
+      .research-aside { padding: 18px 16px; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <div class="header-inner">
-      <h1>Louisiana Legal Research Workbench</h1>
-      <div class="status"><span class="status-dot" aria-hidden="true"></span>Local validated corpus</div>
-    </div>
-  </header>
-  <main>
-    <section class="search-band" aria-label="Legal search">
-      <form id="search-form">
-        <input id="query" type="search" autocomplete="off" placeholder="Search a phrase, legal issue, or citation" aria-label="Legal search query" required>
-        <button id="search-button" type="submit">Search</button>
-      </form>
-      <div class="controls">
-        <label><input id="references" type="checkbox" checked> Include cited provisions</label>
-        <label>Primary results
-          <select id="limit">
-            <option>5</option><option selected>10</option><option>20</option><option>30</option>
-          </select>
-        </label>
-      </div>
-    </section>
-    <section class="summary" aria-live="polite">
-      <p id="summary">Enter a query to inspect the current retrieval behavior.</p>
-      <div class="summary-actions" id="summary-actions">
-        <button class="secondary" id="download" type="button">Download evidence</button>
-      </div>
-    </section>
-    <div class="layout">
-      <section class="results" id="results" aria-label="Search results">
-        <div class="empty">Results will show the official citation, heading, source, and retrieved text.</div>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><svg class="brand-mark" aria-hidden="true" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f7f3e8"/><rect x="7" y="7" width="50" height="50" rx="7" fill="#123f36" stroke="#d7b66a" stroke-width="2"/><path d="M18 18v28h29M27 18v28" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="square"/><path d="M35 21h11M35 29h11M35 37h8" fill="none" stroke="#d7b66a" stroke-width="2.5" stroke-linecap="round"/></svg><div class="brand-copy"><span class="brand-name">Louisiana Legal AI</span><span class="brand-subtitle">Legal research system</span></div></div>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav" aria-label="Application views">
+        <button class="nav-button active" type="button" data-view="assistant"><span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/><path d="M8 9h8M8 13h5"/></svg></span><span><span class="nav-title">Assistant</span><span class="nav-detail">Ask about Louisiana law</span></span></button>
+        <button class="nav-button" type="button" data-view="research"><span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M11 8v6M8 11h6"/></svg></span><span><span class="nav-title">Research</span><span class="nav-detail">Inspect retrieved evidence</span></span></button>
+      </nav>
+      <div class="sidebar-status"><div class="status-line"><span class="status-dot" aria-hidden="true"></span><strong>Local corpus online</strong></div><p>Constitution, Revised Statutes, and Administrative Code</p></div>
+    </aside>
+    <main class="workspace">
+      <header class="mobile-header"><span class="mobile-brand"><svg aria-hidden="true" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f7f3e8"/><rect x="7" y="7" width="50" height="50" rx="7" fill="#123f36" stroke="#d7b66a" stroke-width="2"/><path d="M18 18v28h29M27 18v28" fill="none" stroke="#fff" stroke-width="3.5"/><path d="M35 21h11M35 29h11M35 37h8" fill="none" stroke="#d7b66a" stroke-width="2.5"/></svg>Louisiana Legal AI</span><div class="mobile-tabs" aria-label="Application views"><button class="mobile-tab active" type="button" data-view="assistant">Assistant</button><button class="mobile-tab" type="button" data-view="research">Research</button></div></header>
+      <section class="view active" id="assistant-view" aria-labelledby="assistant-title">
+        <header class="assistant-header"><div class="page-heading"><h1 id="assistant-title">Louisiana legal assistant</h1><p>Searches your validated local legal corpus</p></div><div class="corpus-status"><span class="status-dot" aria-hidden="true"></span><strong>Retrieval ready</strong></div></header>
+        <div class="conversation" id="conversation" aria-live="polite">
+          <section class="welcome" id="welcome"><svg class="welcome-mark" aria-hidden="true" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f7f3e8"/><rect x="7" y="7" width="50" height="50" rx="7" fill="#123f36" stroke="#d7b66a" stroke-width="2"/><path d="M18 18v28h29M27 18v28" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="square"/><path d="M35 21h11M35 29h11M35 37h8" fill="none" stroke="#d7b66a" stroke-width="2.5" stroke-linecap="round"/></svg><span class="welcome-kicker">Louisiana authority, locally indexed</span><h2>What would you like to research?</h2><p>Search the Louisiana Constitution, Revised Statutes, and Administrative Code by question, phrase, or citation.</p><div class="coverage-row" aria-label="Available legal sources"><span class="coverage-item">Constitution</span><span class="coverage-item">Revised Statutes</span><span class="coverage-item">Administrative Code</span></div>
+            <div class="suggestions">
+              <button class="suggestion" type="button" data-query="What laws prohibit the purchase and public possession of alcoholic beverages by persons under twenty-one?"><strong>Minimum drinking age</strong><span>Find statutes and connected provisions</span></button>
+              <button class="suggestion" type="button" data-query="What does the Louisiana Constitution say about the effective date of laws?"><strong>Effective date of laws</strong><span>Search a constitutional concept</span></button>
+              <button class="suggestion" type="button" data-query="Find Louisiana Administrative Code provisions concerning public records retention."><strong>Administrative rules</strong><span>Explore agency-level requirements</span></button>
+              <button class="suggestion" type="button" data-query="Search for provisions that reference La. R.S. 14:93.10."><strong>Follow a citation</strong><span>Inspect cross-reference expansion</span></button>
+            </div>
+          </section>
+        </div>
+        <div class="composer-wrap"><form class="composer" id="assistant-form"><label class="sr-only" for="assistant-query">Ask about Louisiana law</label><textarea id="assistant-query" rows="1" placeholder="Ask about Louisiana law" required></textarea><button class="primary-button" id="assistant-submit" type="submit"><svg class="button-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/></svg><span>Ask</span></button></form><p class="composer-footnote">Retrieved material is for research and must be verified against the official source.</p></div>
       </section>
-      <aside>
-        <h2>Current run</h2>
-        <div class="metric"><span>Primary matches</span><strong id="primary-count">0</strong></div>
-        <div class="metric"><span>Linked provisions</span><strong id="linked-count">0</strong></div>
-        <div class="metric"><span>Search time</span><strong id="elapsed">-</strong></div>
-        <h2 style="margin-top:24px">Evidence</h2>
-        <p>Downloaded packages retain stable chunk IDs, hashes, citations, and official source links for grounded-answer validation.</p>
-      </aside>
-    </div>
-  </main>
+      <section class="view research-view" id="research-view" aria-labelledby="research-title">
+        <header class="research-header"><div class="page-heading"><h1 id="research-title">Retrieval research</h1><p>Inspect ranking, linked provisions, and evidence packages</p></div><div class="corpus-status"><span class="status-dot" aria-hidden="true"></span><strong>SQLite BM25</strong></div></header>
+        <div class="research-body">
+          <form class="research-controls" id="research-form"><label class="sr-only" for="research-query">Legal search query</label><input id="research-query" type="search" autocomplete="off" placeholder="Search a phrase, legal issue, or citation" required><label class="control-field control-check"><input id="references" type="checkbox" checked> Follow citations</label><label class="control-field">Results<select id="limit" aria-label="Primary result count"><option>5</option><option selected>10</option><option>20</option><option>30</option></select></label><button class="primary-button" id="research-submit" type="submit"><svg class="button-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Search</span></button></form>
+          <section class="metrics" aria-label="Current retrieval metrics"><div class="metric"><span class="metric-label">Primary matches</span><strong class="metric-value" id="primary-count">0</strong></div><div class="metric"><span class="metric-label">Linked provisions</span><strong class="metric-value" id="linked-count">0</strong></div><div class="metric"><span class="metric-label">Search time</span><strong class="metric-value" id="elapsed">-</strong></div><div class="metric"><span class="metric-label">Corpus</span><strong class="metric-value">3 sources</strong></div></section>
+          <div class="research-layout"><section class="research-results" aria-label="Search results"><div class="research-summary" aria-live="polite"><span id="research-summary">Enter a query to inspect retrieval behavior.</span><button class="secondary-button" id="download" type="button" hidden>Download evidence</button></div><div id="research-results"><div class="empty-state">Results include the official citation, hierarchy, source link, retrieval origin, and complete stored text.</div></div></section><aside class="research-aside"><h2>Current pipeline</h2><p>Keyword retrieval uses the validated SQLite FTS index. Citation expansion follows provisions referenced by the primary matches.</p><hr class="aside-rule"><h2>Evidence integrity</h2><p>Downloaded packages preserve chunk IDs, hashes, citations, and official source URLs for grounded-answer validation.</p><hr class="aside-rule"><h2>Not connected yet</h2><p>Semantic embeddings, reranking, and SLM answer generation remain intentionally deferred until the project PC is available.</p></aside></div>
+        </div>
+      </section>
+    </main>
+  </div>
   <script>
-    const form = document.getElementById('search-form');
-    const query = document.getElementById('query');
-    const button = document.getElementById('search-button');
-    const results = document.getElementById('results');
-    const summary = document.getElementById('summary');
-    const actions = document.getElementById('summary-actions');
-    let latestEvidence = null;
-
-    function textElement(tag, className, text) {
-      const element = document.createElement(tag);
-      if (className) element.className = className;
-      element.textContent = text;
-      return element;
-    }
-
-    function renderResult(item, rank) {
-      const article = document.createElement('article');
-      const top = textElement('div', 'result-top', '');
-      const heading = document.createElement('h2');
-      const link = document.createElement('a');
-      link.href = item.source_url;
-      link.target = '_blank';
-      link.rel = 'noopener';
-      link.textContent = `${rank}. ${item.citation || 'Unlabeled provision'} - ${item.section_heading || 'No heading'}`;
-      heading.appendChild(link);
-      top.appendChild(heading);
-      if (item.retrieval_origin === 'lexical') {
-        top.appendChild(textElement('span', 'relevance', `BM25 ${item.relevance.toFixed(3)}`));
-      }
-      article.appendChild(top);
-      const metadata = textElement('div', 'metadata', '');
-      metadata.appendChild(textElement('span', 'tag', item.corpus.replaceAll('_', ' ')));
-      metadata.appendChild(textElement('span', `tag ${item.retrieval_origin === 'cross_reference' ? 'linked' : ''}`, item.retrieval_origin === 'cross_reference' ? 'cited provision' : 'keyword match'));
-      article.appendChild(metadata);
-      article.appendChild(textElement('p', 'excerpt', item.text));
-      return article;
-    }
-
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      button.disabled = true;
-      button.textContent = 'Searching...';
-      results.replaceChildren();
-      summary.textContent = 'Searching the validated local corpus...';
-      actions.style.display = 'none';
-      const params = new URLSearchParams({
-        q: query.value,
-        limit: document.getElementById('limit').value,
-        references: document.getElementById('references').checked,
-        reference_limit: 10
-      });
-      try {
-        const response = await fetch(`/api/search?${params}`);
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Search failed');
-        latestEvidence = data.evidence_package;
-        const primary = data.results.filter(item => item.retrieval_origin === 'lexical').length;
-        const linked = data.results.length - primary;
-        document.getElementById('primary-count').textContent = primary;
-        document.getElementById('linked-count').textContent = linked;
-        document.getElementById('elapsed').textContent = `${data.elapsed_ms} ms`;
-        summary.textContent = `${data.result_count} results for "${data.query}"`;
-        if (data.results.length) {
-          data.results.forEach((item, index) => results.appendChild(renderResult(item, index + 1)));
-          actions.style.display = 'flex';
-        } else {
-          results.appendChild(textElement('div', 'empty', 'No lexical matches were found. Try fewer or more specific terms.'));
-        }
-      } catch (error) {
-        summary.textContent = 'Search could not be completed.';
-        results.appendChild(textElement('div', 'error', error.message));
-      } finally {
-        button.disabled = false;
-        button.textContent = 'Search';
-      }
-    });
-
-    document.getElementById('download').addEventListener('click', () => {
-      if (!latestEvidence) return;
-      const blob = new Blob([JSON.stringify(latestEvidence, null, 2)], {type: 'application/json'});
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = 'legal-evidence-package.json';
-      link.click();
-      URL.revokeObjectURL(link.href);
-    });
+    const state = { latest: null, evidence: null, activeView: 'assistant' };
+    const conversation = document.getElementById('conversation');
+    const welcome = document.getElementById('welcome');
+    const assistantForm = document.getElementById('assistant-form');
+    const assistantQuery = document.getElementById('assistant-query');
+    const assistantSubmit = document.getElementById('assistant-submit');
+    const assistantSubmitLabel = assistantSubmit.querySelector('span');
+    const researchForm = document.getElementById('research-form');
+    const researchQuery = document.getElementById('research-query');
+    const researchSubmit = document.getElementById('research-submit');
+    const researchSubmitLabel = researchSubmit.querySelector('span');
+    const researchResults = document.getElementById('research-results');
+    const researchSummary = document.getElementById('research-summary');
+    const downloadButton = document.getElementById('download');
+    function element(tag, className, text) { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; }
+    function setView(name) { state.activeView = name; document.querySelectorAll('.view').forEach(view => view.classList.toggle('active', view.id === `${name}-view`)); document.querySelectorAll('[data-view]').forEach(button => button.classList.toggle('active', button.dataset.view === name)); if (name === 'assistant') assistantQuery.focus(); if (name === 'research') researchQuery.focus(); }
+    document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => setView(button.dataset.view)));
+    function shortText(value, maximum = 260) { const normalized = String(value || '').replace(/\s+/g, ' ').trim(); return normalized.length > maximum ? `${normalized.slice(0, maximum).trim()}...` : normalized; }
+    function sourceLabel(item) { return item.retrieval_origin === 'cross_reference' ? 'Linked provision' : 'Primary match'; }
+    function renderAssistantSources(items) { const list = element('div', 'source-list'); items.slice(0, 5).forEach(item => { const row = element('article', 'source-item'); const top = element('div', 'source-top'); const link = element('a', '', item.citation || 'Unlabeled provision'); link.href = item.source_url; link.target = '_blank'; link.rel = 'noopener'; top.append(link, element('span', 'source-origin', sourceLabel(item))); row.append(top, element('p', 'source-heading', item.section_heading || item.corpus.replaceAll('_', ' ')), element('p', 'source-excerpt', shortText(item.text))); list.appendChild(row); }); return list; }
+    function addUserMessage(text) { welcome.hidden = true; const wrapper = element('section', 'message message-user'); wrapper.append(element('span', 'message-label', 'You'), element('div', 'user-bubble', text)); conversation.appendChild(wrapper); }
+    function addAssistantMessage(data) { const wrapper = element('section', 'message'); wrapper.appendChild(element('span', 'message-label', 'Louisiana Legal AI')); const body = element('div', 'assistant-message'); body.appendChild(element('h3', '', data.results.length ? 'Potentially relevant sources found' : 'No matching provisions found')); if (data.results.length) { const primary = data.results.filter(item => item.retrieval_origin === 'lexical').length; const linked = data.results.length - primary; body.appendChild(element('p', '', linked ? `I found ${primary} primary matches and followed them to ${linked} cited provisions in ${data.elapsed_ms} ms.` : `I found ${primary} primary matches in ${data.elapsed_ms} ms.`)); body.appendChild(element('div', 'retrieval-note', 'Answer generation is not connected yet. These are retrieved official sources, not a synthesized legal conclusion.')); body.appendChild(renderAssistantSources(data.results)); if (data.results.length > 5) { const more = element('button', 'source-more', `Inspect all ${data.results.length} results in Research`); more.type = 'button'; more.addEventListener('click', () => setView('research')); body.appendChild(more); } } else { body.appendChild(element('p', '', 'Try a more specific phrase, a statutory citation, or fewer descriptive terms.')); } wrapper.appendChild(body); conversation.appendChild(wrapper); conversation.scrollTop = conversation.scrollHeight; }
+    function addGeneratedAnswer(data) { const wrapper = element('section', 'message'); wrapper.appendChild(element('span', 'message-label', 'Louisiana Legal AI')); const body = element('div', 'assistant-message'); const answer = data.answer || {}; body.appendChild(element('h3', '', answer.abstain ? 'More evidence is needed' : 'Grounded legal research response')); body.appendChild(element('p', '', answer.answer || 'The model returned no answer text.')); const validation = data.validation || {}; body.appendChild(element('div', 'retrieval-note', validation.valid ? 'Citation structure and evidence provenance passed validation.' : `Response held for review: ${(validation.errors || []).join(' ')}`)); if (Array.isArray(answer.limitations) && answer.limitations.length) body.appendChild(element('p', 'source-heading', `Limitations: ${answer.limitations.join(' ')}`)); if (data.results?.length) { body.appendChild(renderAssistantSources(data.results)); const more = element('button', 'source-more', `Inspect all ${data.results.length} results in Research`); more.type = 'button'; more.addEventListener('click', () => setView('research')); body.appendChild(more); } wrapper.appendChild(body); conversation.appendChild(wrapper); conversation.scrollTop = conversation.scrollHeight; }
+    function addAssistantError(message) { const wrapper = element('section', 'message'); wrapper.appendChild(element('span', 'message-label', 'Louisiana Legal AI')); const body = element('div', 'assistant-message message-error'); body.append(element('h3', '', 'Search unavailable'), element('p', '', message)); wrapper.appendChild(body); conversation.appendChild(wrapper); conversation.scrollTop = conversation.scrollHeight; }
+    function renderResearchResult(item, rank) { const article = element('article', 'research-result'); const top = element('div', 'result-top'); const title = element('h2', 'result-title'); const link = element('a', '', `${rank}. ${item.citation || 'Unlabeled provision'} - ${item.section_heading || 'No heading'}`); link.href = item.source_url; link.target = '_blank'; link.rel = 'noopener'; title.appendChild(link); top.appendChild(title); if (item.retrieval_origin === 'lexical') top.appendChild(element('span', 'relevance', `BM25 ${Number(item.relevance).toFixed(3)}`)); else if (item.rrf_score) top.appendChild(element('span', 'relevance', `Hybrid ${Number(item.rrf_score).toFixed(5)}`)); article.appendChild(top); const metadata = element('div', 'metadata'); metadata.appendChild(element('span', 'tag', item.corpus.replaceAll('_', ' '))); metadata.appendChild(element('span', `tag ${item.retrieval_origin === 'cross_reference' ? 'linked' : ''}`, sourceLabel(item))); if (item.title_number) metadata.appendChild(element('span', 'tag', `Title ${item.title_number}`)); if (item.chapter) metadata.appendChild(element('span', 'tag', `Chapter ${item.chapter}`)); article.append(metadata, element('p', 'result-text', item.text)); return article; }
+    function syncResearch(data) { state.latest = data; state.evidence = data.evidence_package; researchQuery.value = data.query; const linked = data.results.filter(item => item.retrieval_origin === 'cross_reference').length; const primary = data.results.length - linked; document.getElementById('primary-count').textContent = primary; document.getElementById('linked-count').textContent = linked; document.getElementById('elapsed').textContent = `${data.elapsed_ms} ms`; researchSummary.textContent = `${data.result_count} results for "${data.query}"`; researchResults.replaceChildren(); if (data.results.length) { data.results.forEach((item, index) => researchResults.appendChild(renderResearchResult(item, index + 1))); downloadButton.hidden = false; } else { researchResults.appendChild(element('div', 'empty-state', 'No lexical matches were found. Try fewer or more specific terms.')); downloadButton.hidden = true; } }
+    async function searchCorpus(text, options = {}) { const params = new URLSearchParams({ q: text, limit: options.limit || document.getElementById('limit').value, references: options.references ?? document.getElementById('references').checked, reference_limit: 10 }); const response = await fetch(`/api/search?${params}`); const data = await response.json(); if (!response.ok) throw new Error(data.detail || data.error || 'Search failed'); syncResearch(data); return data; }
+    async function askCorpus(text) { const response = await fetch('/api/answer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: text }) }); if ([404, 405, 501].includes(response.status)) return null; const data = await response.json(); if (!response.ok) throw new Error(data.detail || data.error || 'Answer generation failed'); syncResearch(data); return data; }
+    async function runAssistantQuery(text) { const cleaned = text.trim(); if (!cleaned || assistantSubmit.disabled) return; addUserMessage(cleaned); assistantQuery.value = ''; assistantQuery.style.height = 'auto'; assistantSubmit.disabled = true; assistantSubmitLabel.textContent = 'Researching'; try { const generated = await askCorpus(cleaned); if (generated) addGeneratedAnswer(generated); else addAssistantMessage(await searchCorpus(cleaned, { limit: 10, references: true })); } catch (error) { addAssistantError(error.message); } finally { assistantSubmit.disabled = false; assistantSubmitLabel.textContent = 'Ask'; assistantQuery.focus(); } }
+    assistantForm.addEventListener('submit', event => { event.preventDefault(); runAssistantQuery(assistantQuery.value); });
+    assistantQuery.addEventListener('keydown', event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); assistantForm.requestSubmit(); } });
+    assistantQuery.addEventListener('input', () => { assistantQuery.style.height = 'auto'; assistantQuery.style.height = `${Math.min(assistantQuery.scrollHeight, 132)}px`; });
+    document.querySelectorAll('[data-query]').forEach(button => button.addEventListener('click', () => runAssistantQuery(button.dataset.query)));
+    researchForm.addEventListener('submit', async event => { event.preventDefault(); researchSubmit.disabled = true; researchSubmitLabel.textContent = 'Searching'; researchResults.replaceChildren(); researchSummary.textContent = 'Searching the validated local corpus...'; downloadButton.hidden = true; try { await searchCorpus(researchQuery.value); } catch (error) { researchSummary.textContent = 'Search could not be completed.'; researchResults.appendChild(element('div', 'error-box', error.message)); } finally { researchSubmit.disabled = false; researchSubmitLabel.textContent = 'Search'; } });
+    downloadButton.addEventListener('click', () => { if (!state.evidence) return; const blob = new Blob([JSON.stringify(state.evidence, null, 2)], { type: 'application/json' }); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'legal-evidence-package.json'; link.click(); URL.revokeObjectURL(link.href); });
   </script>
 </body>
 </html>

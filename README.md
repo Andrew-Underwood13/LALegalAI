@@ -25,7 +25,7 @@ The project covers:
 - `docs/`: detailed workflow and technical decisions
 - `indexes/` and `work/`: generated local artifacts; ignored by Git
 
-Additional directories for evaluation, training, and the application will be added as those components are implemented.
+DGX Spark configuration, Linux bootstrap scripts, model acquisition, QLoRA training, grounded inference, and API-serving entry points are included. Reviewed training and evaluation records remain project deliverables rather than generated placeholders.
 
 ## Reproducibility
 
@@ -35,6 +35,8 @@ See [the pipeline guide](docs/PIPELINE_GUIDE.md) for setup and execution instruc
 
 See [the technical decision map](docs/TECHNICAL_DECISION_MAP.md) for the choices, validation evidence, known source limitations, and remaining decision gates through the current retrieval-index milestone.
 
+See [the DGX Spark runbook](docs/DGX_SPARK_RUNBOOK.md) for transfer, installation, embedding, QLoRA, inference, and SSH-tunneling commands.
+
 ## Status
 
-Corpus scraping, validation, manual review, parser repair, hierarchy-aware chunking, BM25 indexing, tokenizer verification, cross-reference expansion, evidence validation, corpus change reporting, and the PostgreSQL/pgvector deployment path are implemented. The chunker produced 116,560 validated chunks from 73,852 source records; 116,064 are retrieval eligible. The full reference graph contains 153,100 citations, including 149,298 resolved links. Full embedding generation, retrieval evaluation, model integration, behavioral fine-tuning, and the final application remain planned work.
+Corpus scraping, validation, manual review, parser repair, hierarchy-aware chunking, BM25 indexing, tokenizer verification, cross-reference expansion, evidence validation, corpus change reporting, and PostgreSQL/pgvector deployment are implemented. DGX Spark bootstrap, model acquisition, hybrid RAG orchestration, Qwen inference, resumable behavioral QLoRA, and API-serving code are also prepared. The chunker produced 116,560 validated chunks from 73,852 source records; 116,064 are retrieval eligible. The reference graph contains 153,100 citations, including 149,298 resolved links. Full embedding generation, reviewed datasets, QLoRA execution, and comparative evaluation await campus compute.

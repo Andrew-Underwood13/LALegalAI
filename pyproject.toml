@@ -8,5 +8,12 @@ version = "0.1.0"
 description = "Louisiana legal corpus, retrieval, and grounded-answer research tools"
 requires-python = ">=3.11"
 
+[project.scripts]
+la-legal-remote-preflight = "la_legal_ai.remote_preflight:main"
+la-legal-download-models = "la_legal_ai.download_models:main"
+la-legal-assistant = "la_legal_ai.assistant_cli:main"
+la-legal-serve = "la_legal_ai.api_service:main"
+la-legal-train = "la_legal_ai.train_qlora:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]

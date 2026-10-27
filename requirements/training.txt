@@ -1,0 +1,11 @@
+# Install inside NVIDIA's DGX Spark PyTorch environment or NGC PyTorch container.
+# PyTorch itself is intentionally not pinned here because it must match the host CUDA stack.
+-r retrieval.txt
+accelerate>=1.2,<2
+bitsandbytes>=0.45,<1
+datasets>=3.2,<5
+huggingface-hub>=0.27,<2
+peft>=0.14,<1
+safetensors>=0.4.5
+sentencepiece>=0.2
+trl>=0.13,<1

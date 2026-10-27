@@ -1,0 +1,61 @@
+{
+  "profile": "dgx-spark",
+  "paths": {
+    "lexical_index": "indexes/retrieval.sqlite3",
+    "vector_index": "indexes/legal_vectors.faiss",
+    "vector_manifest": "indexes/legal_vectors.manifest.json",
+    "chunks": "data/chunks/legal_chunks.jsonl",
+    "model_cache": "${HF_HOME:-models/huggingface}",
+    "output_dir": "artifacts",
+    "adapter_dir": "adapters/qwen3-30b-a3b-legal"
+  },
+  "models": {
+    "embedding": "Qwen/Qwen3-Embedding-0.6B",
+    "generator": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+    "reranker": null
+  },
+  "retrieval": {
+    "backend": "faiss",
+    "candidate_limit": 50,
+    "result_limit": 12,
+    "reference_limit": 8,
+    "expand_references": true,
+    "maximum_evidence_items": 20
+  },
+  "generation": {
+    "quantization": "4bit",
+    "compute_dtype": "bfloat16",
+    "max_input_tokens": 24576,
+    "max_new_tokens": 1536,
+    "temperature": 0.0,
+    "do_sample": false,
+    "trust_remote_code": false
+  },
+  "training": {
+    "train_file": "datasets/training.jsonl",
+    "validation_file": "datasets/validation.jsonl",
+    "output_dir": "checkpoints/qwen3-30b-a3b-legal",
+    "max_sequence_length": 4096,
+    "learning_rate": 0.0001,
+    "epochs": 3,
+    "per_device_train_batch_size": 1,
+    "per_device_eval_batch_size": 1,
+    "gradient_accumulation_steps": 16,
+    "gradient_checkpointing": true,
+    "logging_steps": 5,
+    "save_steps": 50,
+    "eval_steps": 50,
+    "save_total_limit": 3,
+    "seed": 42,
+    "lora_rank": 32,
+    "lora_alpha": 64,
+    "lora_dropout": 0.05,
+    "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj"]
+  },
+  "preflight": {
+    "minimum_free_disk_gb": 120,
+    "minimum_memory_gb": 96,
+    "require_cuda": true,
+    "require_aarch64": true
+  }
+}
