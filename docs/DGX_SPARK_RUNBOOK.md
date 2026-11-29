@@ -102,6 +102,46 @@ python -m la_legal_ai.assistant_cli \
   'What Louisiana laws regulate alcohol purchases by persons under twenty-one?'
 ```
 
+The Spark profile loads the 30B MoE model through Unsloth. When the adapter is enabled,
+Unsloth reads `adapters/qwen3-30b-a3b-legal/adapter_config.json` and loads the matching base
+model plus the trained LoRA weights. `--base-model` loads the same base model without the
+adapter. Do not run both variants in parallel on the same Spark.
+
+## 7. Evaluate the held-out set
+
+First run one tuned question end to end. The output is checkpointed after every question:
+
+```bash
+mkdir -p reports/evaluation
+python -m la_legal_ai.evaluate_model \
+  --config configs/dgx_spark.json \
+  --output reports/evaluation/tuned_smoke.jsonl \
+  --limit 1
+```
+
+If that succeeds, run the full tuned and base evaluations as separate processes so only one
+30B model is loaded at a time:
+
+```bash
+python -m la_legal_ai.evaluate_model \
+  --config configs/dgx_spark.json \
+  --output reports/evaluation/tuned_rag.jsonl \
+  --resume
+
+python -m la_legal_ai.evaluate_model \
+  --config configs/dgx_spark.json \
+  --output reports/evaluation/base_rag.jsonl \
+  --base-model \
+  --resume
+```
+
+Run long evaluations inside `tmux`. Each JSONL row is flushed immediately, so reconnect and
+repeat the same command with `--resume` after an SSH interruption. A matching
+`.summary.json` reports completion, answer-contract validity, abstention accuracy, and mean
+retrieval citation recall. These automated measures do not establish substantive legal
+correctness; manually review the claims and their cited passages before reporting a
+hallucination rate.
+
 Run the API and create the SSH tunnel:
 
 ```bash
@@ -117,4 +157,5 @@ The API exposes `GET /api/health`, `POST /api/retrieve`, and `POST /api/answer`.
 - Keep models and checkpoints on the Spark's native Linux filesystem.
 - Prefer FAISS for the first run because it requires no persistent service.
 - Use PostgreSQL only on a host that remains available after SSH disconnects.
-- Retain transfer manifests, vector manifests, adapter configuration, and training logs.
+- Retain transfer manifests, vector manifests, adapter configuration, training logs, and
+  evaluation JSONL/summary files.

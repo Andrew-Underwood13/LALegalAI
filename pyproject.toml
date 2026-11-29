@@ -12,6 +12,7 @@ requires-python = ">=3.11"
 la-legal-remote-preflight = "la_legal_ai.remote_preflight:main"
 la-legal-download-models = "la_legal_ai.download_models:main"
 la-legal-assistant = "la_legal_ai.assistant_cli:main"
+la-legal-evaluate = "la_legal_ai.evaluate_model:main"
 la-legal-serve = "la_legal_ai.api_service:main"
 la-legal-train = "la_legal_ai.train_qlora:main"
 

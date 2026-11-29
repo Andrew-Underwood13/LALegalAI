@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -41,6 +42,55 @@ class QwenRuntime:
         self.tokenizer: Any | None = None
 
     def load(self, use_adapter: bool = True) -> None:
+        backend = str(config_value(self.config, "generation.backend", "transformers")).lower()
+        if backend == "unsloth":
+            self._load_unsloth(use_adapter=use_adapter)
+            return
+        if backend != "transformers":
+            raise ValueError(f"Unsupported generation backend: {backend}")
+        self._load_transformers(use_adapter=use_adapter)
+
+    def _load_unsloth(self, use_adapter: bool) -> None:
+        try:
+            import torch
+            from unsloth import FastModel
+        except ImportError as error:
+            raise RuntimeError(
+                "The Unsloth generation backend requires the DGX Spark Unsloth image"
+            ) from error
+
+        if not torch.cuda.is_available():
+            raise RuntimeError("The Unsloth generation backend requires a CUDA device")
+        model_name = str(config_value(self.config, "models.generator"))
+        cache_dir = project_path(self.config, "paths.model_cache")
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        os.environ["HF_HOME"] = str(cache_dir)
+        adapter_path = project_path(self.config, "paths.adapter_dir")
+        load_path = str(adapter_path) if use_adapter else model_name
+        if use_adapter and not (adapter_path / "adapter_config.json").is_file():
+            raise FileNotFoundError(
+                f"Configured adapter is missing adapter_config.json: {adapter_path}"
+            )
+        quantization = str(config_value(self.config, "generation.quantization", "4bit"))
+        if quantization not in {"4bit", "8bit", "none"}:
+            raise ValueError(f"Unsupported Unsloth quantization: {quantization}")
+        max_sequence_length = int(
+            config_value(self.config, "generation.max_input_tokens", 8192)
+        ) + int(config_value(self.config, "generation.max_new_tokens", 1024))
+        self.model, self.tokenizer = FastModel.from_pretrained(
+            model_name=load_path,
+            max_seq_length=max_sequence_length,
+            load_in_4bit=quantization == "4bit",
+            load_in_8bit=quantization == "8bit",
+            full_finetuning=False,
+            trust_remote_code=bool(
+                config_value(self.config, "generation.trust_remote_code", False)
+            ),
+        )
+        FastModel.for_inference(self.model)
+        self.model.eval()
+
+    def _load_transformers(self, use_adapter: bool) -> None:
         try:
             import torch
             from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
@@ -109,7 +159,12 @@ class QwenRuntime:
         }
         if not generation["do_sample"]:
             generation.pop("temperature")
-        output = self.model.generate(**inputs, **generation)
+        try:
+            import torch
+        except ImportError as error:
+            raise RuntimeError("PyTorch is required to generate an answer") from error
+        with torch.inference_mode():
+            output = self.model.generate(**inputs, **generation)
         new_tokens = output[0, inputs["input_ids"].shape[1] :]
         raw = self.tokenizer.decode(new_tokens, skip_special_tokens=True)
         answer = extract_json_object(raw)

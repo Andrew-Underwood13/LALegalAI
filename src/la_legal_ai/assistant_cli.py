@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from .legal_assistant import load_assistant
+from .rag_pipeline import load_retriever
 
 
 def main() -> int:
@@ -15,8 +16,12 @@ def main() -> int:
     parser.add_argument("--base-model", action="store_true", help="Do not load a trained adapter.")
     parser.add_argument("--evidence-only", action="store_true")
     args = parser.parse_args()
-    assistant = load_assistant(args.config, args.device, use_adapter=not args.base_model)
-    result = assistant.retrieve(args.question) if args.evidence_only else assistant.ask(args.question)
+    if args.evidence_only:
+        result = load_retriever(args.config, args.device).evidence(args.question)
+    else:
+        result = load_assistant(
+            args.config, args.device, use_adapter=not args.base_model
+        ).ask(args.question)
     print(json.dumps(result, indent=2, ensure_ascii=False))
     if args.evidence_only:
         return 0

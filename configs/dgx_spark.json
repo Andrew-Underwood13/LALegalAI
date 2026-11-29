@@ -17,19 +17,23 @@
   "retrieval": {
     "backend": "faiss",
     "candidate_limit": 50,
-    "result_limit": 12,
-    "reference_limit": 8,
+    "result_limit": 8,
+    "reference_limit": 4,
     "expand_references": true,
-    "maximum_evidence_items": 20
+    "maximum_evidence_items": 12
   },
   "generation": {
+    "backend": "unsloth",
     "quantization": "4bit",
     "compute_dtype": "bfloat16",
-    "max_input_tokens": 24576,
-    "max_new_tokens": 1536,
+    "max_input_tokens": 8192,
+    "max_new_tokens": 1024,
     "temperature": 0.0,
     "do_sample": false,
     "trust_remote_code": false
+  },
+  "evaluation": {
+    "dataset": "datasets/evaluation.jsonl"
   },
   "training": {
     "backend": "unsloth",

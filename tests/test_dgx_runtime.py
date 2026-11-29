@@ -63,6 +63,12 @@ class ModelRuntimeTests(unittest.TestCase):
         value = extract_json_object("Result follows:\n{\"answer\": \"grounded\"}\nDone")
         self.assertEqual(value["answer"], "grounded")
 
+    def test_dgx_config_uses_memory_safe_unsloth_generation(self) -> None:
+        config = load_runtime_config()
+        self.assertEqual(config_value(config, "generation.backend"), "unsloth")
+        self.assertLessEqual(config_value(config, "generation.max_input_tokens"), 8192)
+        self.assertEqual(config_value(config, "evaluation.dataset"), "datasets/evaluation.jsonl")
+
     def test_normalizes_and_validates_grounded_training_record(self) -> None:
         package = evidence_package()
         evidence_id = package["evidence"][0]["evidence_id"]
