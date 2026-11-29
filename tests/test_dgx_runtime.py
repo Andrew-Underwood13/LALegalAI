@@ -11,7 +11,7 @@ from unittest.mock import patch
 from la_legal_ai.evidence_contract import package_evidence
 from la_legal_ai.model_runtime import extract_json_object
 from la_legal_ai.runtime_config import config_value, load_runtime_config, with_overrides
-from la_legal_ai.train_qlora import normalize_training_record, validate_training_file
+from la_legal_ai.train_qlora import _sft_values, normalize_training_record, validate_training_file
 
 
 def evidence_package() -> dict:
@@ -50,6 +50,15 @@ class RuntimeConfigTests(unittest.TestCase):
 
 
 class ModelRuntimeTests(unittest.TestCase):
+    def test_smoke_max_steps_is_forwarded_to_training_arguments(self) -> None:
+        values = _sft_values(
+            {"training": {"max_steps": 1, "max_sequence_length": 3072}},
+            Path("checkpoints/smoke"),
+            has_validation=True,
+        )
+        self.assertEqual(values["max_steps"], 1)
+        self.assertEqual(values["max_length"], 3072)
+
     def test_extracts_json_from_wrapped_model_output(self) -> None:
         value = extract_json_object("Result follows:\n{\"answer\": \"grounded\"}\nDone")
         self.assertEqual(value["answer"], "grounded")

@@ -32,10 +32,11 @@
     "trust_remote_code": false
   },
   "training": {
+    "backend": "unsloth",
     "train_file": "datasets/training.jsonl",
     "validation_file": "datasets/validation.jsonl",
     "output_dir": "checkpoints/qwen3-30b-a3b-legal",
-    "max_sequence_length": 4096,
+    "max_sequence_length": 3072,
     "learning_rate": 0.0001,
     "epochs": 3,
     "per_device_train_batch_size": 1,
@@ -49,12 +50,14 @@
     "seed": 42,
     "lora_rank": 32,
     "lora_alpha": 64,
-    "lora_dropout": 0.05,
+    "lora_dropout": 0.0,
+    "optim": "adamw_8bit",
     "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj"]
   },
   "preflight": {
     "minimum_free_disk_gb": 120,
     "minimum_memory_gb": 96,
+    "minimum_available_memory_gb": 96,
     "require_cuda": true,
     "require_aarch64": true
   }

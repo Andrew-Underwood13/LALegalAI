@@ -76,8 +76,13 @@ After the reviewed files described in `datasets/README.md` exist:
 
 ```bash
 python -m la_legal_ai.train_qlora --validate-only
+python -m la_legal_ai.train_qlora --config configs/dgx_spark.json --smoke-test
 ./scripts/train_qlora.sh
 ```
+
+The Spark profile uses Unsloth's MoE-aware QLoRA loader. The smoke test writes to separate
+checkpoint and adapter directories and must complete before the full run. This avoids repeating
+an expensive full launch when the container or model-loading path is incompatible.
 
 Training resumes from the latest checkpoint and publishes the final adapter under `adapters/`.
 

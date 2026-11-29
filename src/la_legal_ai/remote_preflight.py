@@ -21,11 +21,11 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def memory_gb() -> float:
+def memory_gb(field: str = "MemTotal") -> float:
     meminfo = Path("/proc/meminfo")
     if meminfo.is_file():
         for line in meminfo.read_text(encoding="utf-8").splitlines():
-            if line.startswith("MemTotal:"):
+            if line.startswith(f"{field}:"):
                 return int(line.split()[1]) / 1024 / 1024
     return 0.0
 
@@ -50,7 +50,24 @@ def inspect_remote(config: dict[str, Any], stage: str, deep: bool = False) -> di
 
     total_memory = memory_gb()
     required_memory = float(config_value(config, "preflight.minimum_memory_gb", 96))
-    check("unified/system memory", total_memory >= required_memory, {"available_gb": round(total_memory, 1), "required_gb": required_memory})
+    check(
+        "unified/system memory capacity",
+        total_memory >= required_memory,
+        {"total_gb": round(total_memory, 1), "required_gb": required_memory},
+    )
+    if stage == "training":
+        available_memory = memory_gb("MemAvailable")
+        required_available = float(
+            config_value(config, "preflight.minimum_available_memory_gb", 96)
+        )
+        check(
+            "available unified memory before training",
+            available_memory >= required_available,
+            {
+                "available_gb": round(available_memory, 1),
+                "required_gb": required_available,
+            },
+        )
 
     cache_path = project_path(config, "paths.model_cache")
     cache_parent = next((parent for parent in [cache_path, *cache_path.parents] if parent.exists()), Path.home())
