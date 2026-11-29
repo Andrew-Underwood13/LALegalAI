@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "status": "prepared_with_review_items",
+  "seed": 42,
+  "input_records": 348,
+  "converted_records": 347,
+  "review_required_records": 1,
+  "counts_by_split": {
+    "training": 266,
+    "validation": 41,
+    "evaluation": 40
+  },
+  "groups_by_split": {
+    "training": 213,
+    "validation": 35,
+    "evaluation": 34
+  },
+  "split_group_leakage": [],
+  "counts_by_corpus": {
+    "administrative_code": 109,
+    "constitution": 88,
+    "revised_statutes": 150
+  },
+  "counts_by_answerability": {
+    "answerable": 246,
+    "partial": 50,
+    "unanswerable": 51
+  },
+  "second_pass_answer_changes": 86,
+  "source_files": {
+    "constitution": {
+      "source_name": "constitution.csv",
+      "preserved_path": "datasets\\source\\constitution.csv",
+      "sha256": "bad61ac7a0074488ad43f4ff9ca051a99db1c1d81a899ea8d517fc0cebdd642a"
+    },
+    "revised_statutes": {
+      "source_name": "revised_statutes.csv",
+      "preserved_path": "datasets\\source\\revised_statutes.csv",
+      "sha256": "70a381fe48160159031468f49e1ed6e836be8141d4479c2a2d765d1257596262"
+    },
+    "administrative_code": {
+      "source_name": "administrative_code.csv",
+      "preserved_path": "datasets\\source\\administrative_code.csv",
+      "sha256": "f59e8fa2b5206a7255a2a66004bc47b1aa64a5f5b5be2a52168c011ec65fb596"
+    }
+  },
+  "outputs": {
+    "training": {
+      "path": "datasets\\training.jsonl",
+      "sha256": "8a041f4da3290cc83946b2f3b2f8226498dd63b174508623aa1be8a3b09e3b7d",
+      "records": 266
+    },
+    "validation": {
+      "path": "datasets\\validation.jsonl",
+      "sha256": "fd9f58622f7db398f0dccf3bb6eda36b70f8ff1087788774a8c41e9ed772206f",
+      "records": 41
+    },
+    "evaluation": {
+      "path": "datasets\\evaluation.jsonl",
+      "sha256": "f5d28201579d376a2f94689344b814934ac5a68e3514ec178667c58b7d6ce610",
+      "records": 40
+    }
+  },
+  "review_report": "datasets\\review_required.csv",
+  "notes": [
+    "The corrected second Reference Answer column is used for model targets.",
+    "Evidence text and hashes come from the frozen local retrieval index.",
+    "Split groups are citation-based so one provision cannot occur in multiple splits.",
+    "The source sheets state that attorney review and/or current-law verification remain pending."
+  ]
+}

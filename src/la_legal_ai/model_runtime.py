@@ -53,14 +53,17 @@ class QwenRuntime:
         trust_remote_code = bool(config_value(self.config, "generation.trust_remote_code", False))
         dtype_name = str(config_value(self.config, "generation.compute_dtype", "bfloat16"))
         dtype = getattr(torch, dtype_name)
+        quantization = str(config_value(self.config, "generation.quantization", "4bit"))
         model_kwargs: dict[str, Any] = {
             "cache_dir": str(cache_dir),
-            "device_map": "auto",
-            "torch_dtype": dtype,
+            # Accelerate cannot reliably infer DGX Spark unified memory. Keep the
+            # quantized model together on its single GPU instead of offloading layers.
+            "device_map": {"": 0} if quantization == "4bit" else "auto",
+            "dtype": dtype,
             "low_cpu_mem_usage": True,
             "trust_remote_code": trust_remote_code,
         }
-        if config_value(self.config, "generation.quantization", "4bit") == "4bit":
+        if quantization == "4bit":
             model_kwargs["quantization_config"] = BitsAndBytesConfig(
                 load_in_4bit=True,
                 bnb_4bit_quant_type="nf4",

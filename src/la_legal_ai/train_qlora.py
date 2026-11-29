@@ -102,8 +102,8 @@ def train(config: dict[str, Any]) -> dict[str, Any]:
         model_name,
         cache_dir=str(cache_dir),
         quantization_config=quantization,
-        torch_dtype=torch.bfloat16,
-        device_map="auto",
+        dtype=torch.bfloat16,
+        device_map={"": 0},
         low_cpu_mem_usage=True,
     )
     model.config.use_cache = False
