@@ -113,12 +113,28 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
             else None
         )
 
+    attempted = len(records)
+
+    def attempted_rate(key: str) -> float | None:
+        return (
+            sum(bool(metric.get(key)) for metric in scored) / attempted
+            if attempted
+            else None
+        )
+
     return {
-        "attempted": len(records),
+        "attempted": attempted,
         "completed": len(completed),
         "failed": len(failed),
+        "completion_rate": len(completed) / attempted if attempted else None,
+        # Preserve the original completed-answer rates while publishing the
+        # attempted-question denominators used for fair model comparison.
         "contract_valid_rate": rate("contract_valid"),
         "abstention_accuracy": rate("abstention_correct"),
+        "contract_valid_rate_completed": rate("contract_valid"),
+        "contract_valid_rate_attempted": attempted_rate("contract_valid"),
+        "abstention_accuracy_completed": rate("abstention_correct"),
+        "abstention_accuracy_attempted": attempted_rate("abstention_correct"),
         "mean_retrieval_citation_recall": sum(recalls) / len(recalls) if recalls else None,
         "warning": (
             "These automatic metrics test retrieval coverage, abstention behavior, citation "

@@ -54,6 +54,9 @@ class EvaluationHarnessTests(unittest.TestCase):
         self.assertEqual(summary["completed"], 1)
         self.assertEqual(summary["failed"], 1)
         self.assertEqual(summary["contract_valid_rate"], 1.0)
+        self.assertEqual(summary["completion_rate"], 0.5)
+        self.assertEqual(summary["contract_valid_rate_attempted"], 0.5)
+        self.assertEqual(summary["abstention_accuracy_attempted"], 0.5)
         self.assertEqual(summary["mean_retrieval_citation_recall"], 0.5)
 
 
