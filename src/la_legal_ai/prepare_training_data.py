@@ -1,3 +1,5 @@
+"""Transform reviewed CSV questions into leakage-resistant training splits."""
+
 from __future__ import annotations
 
 import argparse
@@ -71,6 +73,7 @@ def normalized_space(value: str) -> str:
 
 
 def read_source_rows(path: Path, corpus: str) -> list[dict[str, str]]:
+    """Read and normalize one reviewed question CSV for a named corpus."""
     text = decode_mixed_windows_utf8(path.read_bytes())
     reader = csv.reader(io.StringIO(text, newline=""))
     header = next(reader, [])
@@ -178,6 +181,7 @@ def select_evidence(
     maximum_items: int = 8,
     token_budget: int = 3000,
 ) -> tuple[list[dict[str, Any]], list[str]]:
+    """Match controlling citations and supporting indexed chunks to one question."""
     query_tokens = meaningful_tokens(question, answer)
     chosen: list[sqlite3.Row] = []
     missing: list[str] = []
@@ -244,6 +248,7 @@ def family_key(record: dict[str, Any]) -> str:
 
 
 def assign_grouped_splits(records: list[dict[str, Any]], seed: int = 42) -> None:
+    """Keep citation families together so related provisions cannot leak across splits."""
     groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for record in records:
         groups[family_key(record)].append(record)
@@ -256,6 +261,7 @@ def assign_grouped_splits(records: list[dict[str, Any]], seed: int = 42) -> None
 
 
 def make_training_record(record: dict[str, Any]) -> dict[str, Any]:
+    """Convert one reviewed example into the grounded chat contract used by QLoRA."""
     evidence = record["evidence"]
     evidence_ids = [item["evidence_id"] for item in evidence]
     category = record["answerability_class"]
@@ -345,6 +351,7 @@ def file_sha256(path: Path) -> str:
 def prepare(
     sources: dict[str, Path], index_path: Path, output_dir: Path, seed: int = 42
 ) -> dict[str, Any]:
+    """Attach evidence, split citation families, and publish datasets and manifests."""
     output_dir.mkdir(parents=True, exist_ok=True)
     source_dir = output_dir / "source"
     source_dir.mkdir(parents=True, exist_ok=True)

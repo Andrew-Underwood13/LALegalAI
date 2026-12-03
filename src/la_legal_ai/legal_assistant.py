@@ -1,3 +1,5 @@
+"""Application-level orchestration for retrieval and grounded generation."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -11,19 +13,25 @@ from .runtime_config import config_value, load_runtime_config
 
 
 class LegalAssistant:
+    """Coordinate one hybrid retriever and one Qwen generation runtime."""
+
     def __init__(self, config: dict[str, Any]) -> None:
+        """Construct lightweight components from a resolved runtime configuration."""
         self.config = config
         self.retriever = LocalHybridRetriever(config)
         self.runtime = QwenRuntime(config)
 
     def load(self, device: str | None = "cuda", use_adapter: bool = True) -> None:
+        """Load indexes, embedding model, generator, and optional QLoRA adapter."""
         self.retriever.load(device)
         self.runtime.load(use_adapter=use_adapter)
 
     def retrieve(self, question: str) -> dict[str, Any]:
+        """Return a bounded, validated evidence package without generating an answer."""
         return self.retriever.evidence(question)
 
     def ask(self, question: str) -> dict[str, Any]:
+        """Run the complete retrieve-package-generate-validate request path."""
         started = time.perf_counter()
         results = self.retriever.retrieve(question)
         evidence = package_evidence(
@@ -47,6 +55,7 @@ def load_assistant(
     device: str | None = "cuda",
     use_adapter: bool = True,
 ) -> LegalAssistant:
+    """Build and fully load an assistant for CLI or programmatic use."""
     assistant = LegalAssistant(load_runtime_config(config_path))
     assistant.load(device=device, use_adapter=use_adapter)
     return assistant

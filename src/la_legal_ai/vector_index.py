@@ -1,3 +1,5 @@
+"""Audit token lengths and build or query the FAISS semantic index."""
+
 from __future__ import annotations
 
 import argparse
@@ -43,6 +45,7 @@ def load_dependencies() -> tuple[Any, Any, Any]:
 
 
 def load_model(model_name: str, max_sequence_length: int, device: str | None = None) -> Any:
+    """Load the configured embedding model on the requested compute device."""
     _, _, sentence_transformer = load_dependencies()
     kwargs: dict[str, Any] = {}
     if device:
@@ -63,6 +66,7 @@ def metadata(connection: sqlite3.Connection) -> dict[str, Any]:
 def document_batches(
     connection: sqlite3.Connection, batch_size: int, limit: int | None = None
 ) -> Iterator[tuple[list[int], list[str]]]:
+    """Stream indexed documents in deterministic vector-ID order."""
     sql = "SELECT vector_id, context, text FROM chunks ORDER BY vector_id"
     parameters: tuple[Any, ...] = ()
     if limit is not None:
@@ -90,6 +94,7 @@ def audit_token_lengths(
     max_sequence_length: int,
     limit: int | None = None,
 ) -> dict[str, Any]:
+    """Measure corpus token lengths and report documents beyond the model limit."""
     lengths: list[int] = []
     lengths_by_id: list[tuple[int, int]] = []
     for vector_ids, documents in document_batches(connection, batch_size, limit):
@@ -150,6 +155,7 @@ def build_vector_index(
     device: str | None = None,
     limit: int | None = None,
 ) -> dict[str, Any]:
+    """Encode all indexed chunks, publish FAISS atomically, and record provenance."""
     faiss, numpy, _ = load_dependencies()
     lexical_index = lexical_index.resolve()
     output_path = output_path.resolve()
@@ -242,6 +248,7 @@ def build_vector_index(
 
 
 def encode_query(model: Any, query: str) -> Any:
+    """Encode and normalize one query for cosine-distance FAISS search."""
     return model.encode(
         [query],
         prompt_name="query",
@@ -259,6 +266,7 @@ def run_tokenizer_audit(
     max_sequence_length: int,
     device: str | None,
 ) -> dict[str, Any]:
+    """Run token-length validation without generating embeddings."""
     model = load_model(model_name, max_sequence_length, device)
     lexical_index = lexical_index.resolve()
     with closing(sqlite3.connect(f"file:{lexical_index}?mode=ro", uri=True)) as connection:

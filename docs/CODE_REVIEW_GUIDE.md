@@ -61,6 +61,17 @@ Open `http://127.0.0.1:8765`. Demonstrate:
 
 For each example, show the answer, cited evidence, official source link, and Research view.
 
+## Current automatic result
+
+- Base plus RAG: 18/40 citation-contract-valid attempts (45.0%).
+- Fine-tuned plus RAG: 37/40 citation-contract-valid attempts (92.5%).
+- Paired changes: 20 improvements and one regression.
+- Abstention accuracy: 33/40 (82.5%) in both conditions.
+- One base response failed to produce any JSON object; the failure is retained rather than rerun.
+
+Describe this as an improvement in citation-contract behavior until manual review establishes
+whether unsupported legal claims also decreased.
+
 ## Claims to make carefully
 
 - The deterministic validator proves citation IDs and source provenance are internally valid;
@@ -79,4 +90,5 @@ For each example, show the answer, cited evidence, official source link, and Res
 - `python -m la_legal_ai.assistant_cli QUESTION`: grounded terminal answer.
 - `python -m la_legal_ai.evaluate_model`: resumable held-out model evaluation.
 - `python -m la_legal_ai.evaluation_report`: compare base and tuned results.
+- `python -m la_legal_ai.release_manifest --include-large`: hash final research artifacts.
 - `python -m la_legal_ai.api_service`: serve the browser application and API.

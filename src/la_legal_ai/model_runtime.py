@@ -1,3 +1,5 @@
+"""Qwen loading and deterministic, evidence-constrained answer generation."""
+
 from __future__ import annotations
 
 import json
@@ -10,6 +12,7 @@ from .runtime_config import config_value, project_path
 
 
 def extract_json_object(text: str) -> dict[str, Any]:
+    """Return the first decodable JSON object in model output or raise ValueError."""
     decoder = json.JSONDecoder()
     for offset, character in enumerate(text):
         if character != "{":
@@ -24,6 +27,7 @@ def extract_json_object(text: str) -> dict[str, Any]:
 
 
 def evidence_prompt(evidence_package: dict[str, Any]) -> str:
+    """Serialize a bounded evidence package into the user side of the model prompt."""
     payload = {
         "question": evidence_package["query"],
         "evidence": evidence_package["evidence"],
@@ -36,12 +40,16 @@ def evidence_prompt(evidence_package: dict[str, Any]) -> str:
 
 
 class QwenRuntime:
+    """Load Qwen through Unsloth or Transformers and enforce the answer contract."""
+
     def __init__(self, config: dict[str, Any]) -> None:
+        """Store generation configuration without allocating model memory."""
         self.config = config
         self.model: Any | None = None
         self.tokenizer: Any | None = None
 
     def load(self, use_adapter: bool = True) -> None:
+        """Select the configured backend and load base or QLoRA-adapted weights."""
         backend = str(config_value(self.config, "generation.backend", "transformers")).lower()
         if backend == "unsloth":
             self._load_unsloth(use_adapter=use_adapter)
@@ -51,6 +59,7 @@ class QwenRuntime:
         self._load_transformers(use_adapter=use_adapter)
 
     def _load_unsloth(self, use_adapter: bool) -> None:
+        """Load the DGX-optimized Unsloth runtime with configured quantization."""
         try:
             import torch
             from unsloth import FastModel
@@ -91,6 +100,7 @@ class QwenRuntime:
         self.model.eval()
 
     def _load_transformers(self, use_adapter: bool) -> None:
+        """Load the portable Transformers runtime and optionally attach a PEFT adapter."""
         try:
             import torch
             from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
@@ -134,6 +144,7 @@ class QwenRuntime:
         self.model.eval()
 
     def generate(self, evidence_package: dict[str, Any]) -> dict[str, Any]:
+        """Generate deterministic JSON and validate it against supplied evidence."""
         if self.model is None or self.tokenizer is None:
             raise RuntimeError("Qwen runtime is not loaded")
         messages = [

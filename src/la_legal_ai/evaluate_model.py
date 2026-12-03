@@ -1,3 +1,5 @@
+"""Run resumable held-out inference and compute automatic grounding metrics."""
+
 from __future__ import annotations
 
 import argparse
@@ -34,6 +36,7 @@ def read_jsonl(path: Path) -> list[dict[str, Any]]:
 
 
 def completed_question_ids(path: Path) -> set[str]:
+    """Read successful IDs from an existing output file for resumable evaluation."""
     if not path.is_file():
         return set()
     completed: set[str] = set()
@@ -54,6 +57,7 @@ def completed_question_ids(path: Path) -> set[str]:
 def citation_recall(
     expected_citations: Iterable[str], retrieved_evidence: Iterable[dict[str, Any]]
 ) -> dict[str, Any]:
+    """Measure whether expected citations appear in retrieved evidence."""
     expected = {str(value).strip() for value in expected_citations if str(value).strip()}
     retrieved = {
         str(item.get("citation") or "").strip()
@@ -70,6 +74,7 @@ def citation_recall(
 
 
 def score_record(source: dict[str, Any], result: dict[str, Any]) -> dict[str, Any]:
+    """Attach contract, abstention, and retrieval metrics to one model result."""
     reference = source.get("answer") if isinstance(source.get("answer"), dict) else {}
     answer = result.get("answer") if isinstance(result.get("answer"), dict) else {}
     metadata = source.get("metadata") if isinstance(source.get("metadata"), dict) else {}
@@ -97,6 +102,7 @@ def sha256_file(path: Path) -> str:
 
 
 def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
+    """Aggregate completed and attempted-question metrics for one run."""
     completed = [record for record in records if record.get("status") == "completed"]
     failed = [record for record in records if record.get("status") == "failed"]
     scored = [record["metrics"] for record in completed]
@@ -171,6 +177,7 @@ def evaluate(
     limit: int | None,
     resume: bool,
 ) -> dict[str, Any]:
+    """Run pending held-out questions, append durable results, and return a summary."""
     config = load_runtime_config(config_path)
     source_path = evaluation_path or project_path(config, "evaluation.dataset")
     source_records = read_jsonl(source_path)

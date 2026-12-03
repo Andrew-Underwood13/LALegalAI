@@ -107,9 +107,8 @@ def inspect_project(deep_hash_check: bool = False) -> dict[str, Any]:
         "status": "ready_for_pc" if all(item["passed"] for item in checks) else "attention_needed",
         "checks": checks,
         "intentionally_deferred": [
-            "full Qwen embedding generation",
-            "reviewed training, evaluation, and validation datasets",
-            "QLoRA execution and model evaluation on DGX Spark",
+            "manual paired claim-to-evidence evaluation",
+            "production deployment hardening and attorney validation",
         ],
     }
 

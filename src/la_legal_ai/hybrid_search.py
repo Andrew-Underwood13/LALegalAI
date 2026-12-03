@@ -1,3 +1,5 @@
+"""Lexical-dense legal retrieval combined with reciprocal-rank fusion."""
+
 from __future__ import annotations
 
 import argparse
@@ -24,6 +26,7 @@ from .vector_index import (
 def reciprocal_rank_fusion(
     ranked_lists: list[list[int]], rank_constant: int = 60
 ) -> dict[int, float]:
+    """Combine ranked ID lists without requiring comparable raw score scales."""
     scores: dict[int, float] = defaultdict(float)
     for ranked_ids in ranked_lists:
         for rank, vector_id in enumerate(ranked_ids, 1):
@@ -34,6 +37,7 @@ def reciprocal_rank_fusion(
 def rows_by_vector_id(
     connection: sqlite3.Connection, vector_ids: list[int]
 ) -> dict[int, dict[str, Any]]:
+    """Load chunk metadata for vector IDs while preserving ID-based lookup."""
     if not vector_ids:
         return {}
     connection.row_factory = sqlite3.Row
@@ -45,6 +49,7 @@ def rows_by_vector_id(
 
 
 def dense_search(model: Any, index: Any, query: str, limit: int) -> list[tuple[int, float]]:
+    """Embed a query and return the nearest FAISS vector IDs with similarity scores."""
     query_vector = encode_query(model, query)
     scores, positions = index.search(query_vector, limit)
     return [
@@ -62,6 +67,7 @@ def hybrid_search(
     candidate_limit: int = 50,
     result_limit: int = 10,
 ) -> list[dict[str, Any]]:
+    """Fuse BM25 and dense rankings and reconstruct complete ranked chunk records."""
     lexical = lexical_search(connection, query, candidate_limit)
     lexical_ids = [int(result["vector_id"]) for result in lexical]
     dense = dense_search(model, vector_index, query, candidate_limit)

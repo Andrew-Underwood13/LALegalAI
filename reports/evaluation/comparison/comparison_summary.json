@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "base_output": "reports/evaluation/base_rag.jsonl",
+  "base_output_sha256": "b6ced6e21d42bebcc26a15feba69c7973c6e42f8f61723ab02d2fd231be2c835",
+  "tuned_output": "reports/evaluation/tuned_rag.jsonl",
+  "tuned_output_sha256": "9daa8be735bd42a48f45e34649d5c43ea08b1d91ebf8bf681b8df6521fdf2ab4",
+  "paired_questions": 40,
+  "base": {
+    "attempted": 40,
+    "completed": 39,
+    "failed": 1,
+    "completion_rate": 0.975,
+    "contract_valid_rate": 0.46153846153846156,
+    "abstention_accuracy": 0.8461538461538461,
+    "contract_valid_rate_completed": 0.46153846153846156,
+    "contract_valid_rate_attempted": 0.45,
+    "abstention_accuracy_completed": 0.8461538461538461,
+    "abstention_accuracy_attempted": 0.825,
+    "mean_retrieval_citation_recall": 0.75,
+    "warning": "These automatic metrics test retrieval coverage, abstention behavior, citation provenance, and answer structure. They do not prove that cited law entails a claim; substantive legal correctness still requires manual review."
+  },
+  "tuned": {
+    "attempted": 40,
+    "completed": 40,
+    "failed": 0,
+    "completion_rate": 1.0,
+    "contract_valid_rate": 0.925,
+    "abstention_accuracy": 0.825,
+    "contract_valid_rate_completed": 0.925,
+    "contract_valid_rate_attempted": 0.925,
+    "abstention_accuracy_completed": 0.825,
+    "abstention_accuracy_attempted": 0.825,
+    "mean_retrieval_citation_recall": 0.7564102564102564,
+    "warning": "These automatic metrics test retrieval coverage, abstention behavior, citation provenance, and answer structure. They do not prove that cited law entails a claim; substantive legal correctness still requires manual review."
+  },
+  "tuned_minus_base": {
+    "completion_rate": 0.025000000000000022,
+    "contract_valid_rate_attempted": 0.47500000000000003,
+    "abstention_accuracy_attempted": 0.0,
+    "mean_retrieval_citation_recall": 0.0064102564102563875
+  },
+  "paired_changes": {
+    "contract_improved": 20,
+    "contract_regressed": 1,
+    "abstention_improved": 1,
+    "abstention_regressed": 1
+  },
+  "automatic_statistics": {
+    "base_contract": {
+      "successes": 18,
+      "total": 40,
+      "rate": 0.45,
+      "wilson_95_ci": [
+        0.30705075280944694,
+        0.6017117011155924
+      ]
+    },
+    "tuned_contract": {
+      "successes": 37,
+      "total": 40,
+      "rate": 0.925,
+      "wilson_95_ci": [
+        0.8013546984090248,
+        0.9741644432281419
+      ]
+    },
+    "contract_exact_paired_p_value": 2.09808349609375e-05,
+    "base_abstention": {
+      "successes": 33,
+      "total": 40,
+      "rate": 0.825,
+      "wilson_95_ci": [
+        0.6804970794560755,
+        0.9125469700311694
+      ]
+    },
+    "tuned_abstention": {
+      "successes": 33,
+      "total": 40,
+      "rate": 0.825,
+      "wilson_95_ci": [
+        0.6804970794560755,
+        0.9125469700311694
+      ]
+    },
+    "abstention_exact_paired_p_value": 1.0
+  },
+  "interpretation_limit": "Automatic metrics verify output structure, citation provenance, retrieval coverage, and abstention labels. Manual claim-to-evidence review is required before reporting unsupported-claim or hallucination rates."
+}

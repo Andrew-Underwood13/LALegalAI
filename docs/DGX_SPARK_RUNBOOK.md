@@ -142,10 +142,25 @@ retrieval citation recall. These automated measures do not establish substantive
 correctness; manually review the claims and their cited passages before reporting a
 hallucination rate.
 
+Build the paired automatic report and manual-review interface after both runs:
+
+```bash
+PYTHONPATH=src python3 -m la_legal_ai.evaluation_report \
+  --base reports/evaluation/base_rag.jsonl \
+  --tuned reports/evaluation/tuned_rag.jsonl \
+  --output-dir reports/evaluation/comparison
+```
+
+After the final comparison, hash the research artifacts on the Spark:
+
+```bash
+PYTHONPATH=src python3 -m la_legal_ai.release_manifest --include-large
+```
+
 Run the API and create the SSH tunnel:
 
 ```bash
-./scripts/serve_assistant.sh
+bash scripts/start_demo.sh
 ssh -L 8765:127.0.0.1:8765 USER@SPARK_HOST
 ```
 

@@ -1,3 +1,5 @@
+"""Build and query the SQLite chunk metadata, BM25, and reference index."""
+
 from __future__ import annotations
 
 import argparse
@@ -53,6 +55,7 @@ def file_sha256(path: Path) -> str:
 
 
 def stream_chunks(path: Path) -> Iterator[tuple[int, dict[str, Any]]]:
+    """Yield validated JSONL chunk objects with their source line numbers."""
     with path.open("r", encoding="utf-8") as handle:
         for line_number, line in enumerate(handle, 1):
             if not line.strip():
@@ -66,6 +69,7 @@ def stream_chunks(path: Path) -> Iterator[tuple[int, dict[str, Any]]]:
 
 
 def normalized_chunk(record: dict[str, Any], line_number: int) -> tuple[Any, ...]:
+    """Validate and flatten one retrieval-eligible chunk for SQLite insertion."""
     missing = [key for key in CHUNK_COLUMNS if key not in record]
     if missing:
         raise ValueError(f"Chunk line {line_number} is missing fields: {', '.join(missing)}")
@@ -89,6 +93,7 @@ def normalized_chunk(record: dict[str, Any], line_number: int) -> tuple[Any, ...
 
 
 def create_schema(connection: sqlite3.Connection) -> None:
+    """Create chunk metadata, FTS5, and build-metadata tables in SQLite."""
     connection.executescript(
         """
         CREATE TABLE index_metadata (
@@ -153,6 +158,7 @@ def batched(
 def build_index(
     chunks_path: Path, output_path: Path, reference_report: Path | None = None
 ) -> dict[str, Any]:
+    """Atomically build BM25 metadata and legal-reference indexes from chunk JSONL."""
     chunks_path = chunks_path.resolve()
     output_path = output_path.resolve()
     if not chunks_path.is_file():
@@ -245,6 +251,7 @@ def build_index(
 
 
 def fts_query(query: str) -> str:
+    """Convert user text into a safely quoted FTS5 disjunction."""
     tokens = QUERY_TOKEN_PATTERN.findall(query)
     if not tokens:
         raise ValueError("Search query contains no searchable words or numbers")
@@ -254,6 +261,7 @@ def fts_query(query: str) -> str:
 def lexical_search(
     connection: sqlite3.Connection, query: str, limit: int = 10
 ) -> list[dict[str, Any]]:
+    """Return BM25-ranked chunks with metadata for a natural-language query."""
     if limit < 1:
         raise ValueError("limit must be at least 1")
     connection.row_factory = sqlite3.Row

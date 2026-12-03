@@ -1,3 +1,5 @@
+"""Evidence packaging and deterministic validation for grounded legal answers."""
+
 from __future__ import annotations
 
 import hashlib
@@ -12,6 +14,8 @@ OFFICIAL_SOURCE_HOSTS = {"legis.la.gov", "www.doa.la.gov", "doa.la.gov"}
 
 @dataclass(frozen=True)
 class EvidenceItem:
+    """Immutable, provenance-preserving evidence supplied to the generator."""
+
     evidence_id: str
     chunk_id: str
     citation: str
@@ -24,12 +28,14 @@ class EvidenceItem:
 
 
 def make_evidence_id(chunk_id: str) -> str:
+    """Derive a stable, display-safe evidence identifier from a chunk identifier."""
     return "E-" + hashlib.sha256(chunk_id.encode("utf-8")).hexdigest()[:12]
 
 
 def package_evidence(
     query: str, results: list[dict[str, Any]], maximum_items: int = 20
 ) -> dict[str, Any]:
+    """Deduplicate and hash-check retrieved chunks before exposing them to the model."""
     if maximum_items < 1:
         raise ValueError("maximum_items must be at least 1")
     items: list[EvidenceItem] = []
@@ -80,6 +86,11 @@ def package_evidence(
 def validate_answer(
     answer: dict[str, Any], evidence_package: dict[str, Any]
 ) -> dict[str, Any]:
+    """Validate answer structure, citation IDs, source provenance, and evidence hashes.
+
+    This check deliberately does not determine whether cited text logically entails
+    a claim; that substantive legal judgment remains part of manual evaluation.
+    """
     errors: list[str] = []
     warnings: list[str] = []
     evidence = evidence_package.get("evidence")
@@ -140,6 +151,7 @@ def validate_answer(
 
 
 def grounded_system_prompt() -> str:
+    """Return the behavioral rules that require grounded claims and abstention."""
     return (
         "You are a Louisiana legal research assistant, not a lawyer. Use only the supplied "
         "evidence. Return JSON matching the answer contract. Split the response into "
@@ -153,4 +165,5 @@ def grounded_system_prompt() -> str:
 
 
 def write_evidence_package(path: Any, package: dict[str, Any]) -> None:
+    """Write an evidence package as deterministic, human-readable JSON."""
     path.write_text(json.dumps(package, indent=2) + "\n", encoding="utf-8")

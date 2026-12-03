@@ -1,0 +1,15 @@
+{
+  "model_variant": "base",
+  "model": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+  "generation_backend": "unsloth",
+  "evaluation_dataset": "/workspace/project/datasets/evaluation.jsonl",
+  "evaluation_dataset_sha256": "f5d28201579d376a2f94689344b814934ac5a68e3514ec178667c58b7d6ce610",
+  "output": "reports/evaluation/base_rag.jsonl",
+  "attempted": 40,
+  "completed": 39,
+  "failed": 1,
+  "contract_valid_rate": 0.46153846153846156,
+  "abstention_accuracy": 0.8461538461538461,
+  "mean_retrieval_citation_recall": 0.75,
+  "warning": "These automatic metrics test retrieval coverage, abstention behavior, citation provenance, and answer structure. They do not prove that cited law entails a claim; substantive legal correctness still requires manual review."
+}

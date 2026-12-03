@@ -1,3 +1,5 @@
+"""FastAPI entry point for the browser application and legal-assistant API."""
+
 from __future__ import annotations
 
 import argparse
@@ -13,6 +15,7 @@ from .paths import WEB_DIR
 
 
 def create_app(config_path: Path | str | None = None, use_adapter: bool = True) -> Any:
+    """Create the API, load shared model resources at startup, and register routes."""
     try:
         from fastapi import FastAPI, HTTPException, Query
         from fastapi.responses import FileResponse
@@ -23,12 +26,14 @@ def create_app(config_path: Path | str | None = None, use_adapter: bool = True) 
 
     @asynccontextmanager
     async def lifespan(_: Any):
+        """Load heavyweight retrieval and generation resources once per process."""
         assistant.load(device="cuda", use_adapter=use_adapter)
         yield
 
     app = FastAPI(title="Louisiana Legal AI", version="0.1.0", lifespan=lifespan)
 
     def question_from(request: dict[str, Any]) -> str:
+        """Extract and validate the question field from a JSON request body."""
         question = str(request.get("question") or "").strip()
         if len(question) < 2 or len(question) > 4000:
             raise HTTPException(status_code=422, detail="Question must contain 2 to 4,000 characters")
@@ -36,10 +41,12 @@ def create_app(config_path: Path | str | None = None, use_adapter: bool = True) 
 
     @app.get("/")
     def index() -> Any:
+        """Serve the dependency-free browser workbench."""
         return FileResponse(WEB_DIR / "retrieval_workbench.html")
 
     @app.get("/api/health")
     def health() -> dict[str, str]:
+        """Report that startup completed and identify the active configuration profile."""
         return {"status": "ok", "profile": str(assistant.config.get("profile", "unknown"))}
 
     @app.get("/api/search")
@@ -49,6 +56,7 @@ def create_app(config_path: Path | str | None = None, use_adapter: bool = True) 
         references: bool = Query(True),
         reference_limit: int = Query(8, ge=0, le=30),
     ) -> dict[str, Any]:
+        """Run retrieval only and return ranked chunks plus packaged evidence."""
         try:
             started = time.perf_counter()
             results = assistant.retriever.retrieve(
@@ -76,6 +84,7 @@ def create_app(config_path: Path | str | None = None, use_adapter: bool = True) 
 
     @app.post("/api/retrieve")
     def retrieve(request: dict[str, Any]) -> dict[str, Any]:
+        """Build an evidence package for a validated natural-language question."""
         try:
             return assistant.retrieve(question_from(request))
         except (ValueError, RuntimeError) as error:
@@ -83,6 +92,7 @@ def create_app(config_path: Path | str | None = None, use_adapter: bool = True) 
 
     @app.post("/api/answer")
     def answer(request: dict[str, Any]) -> dict[str, Any]:
+        """Retrieve evidence, generate an answer, and return validation details."""
         try:
             return assistant.ask(question_from(request))
         except (ValueError, RuntimeError) as error:
@@ -92,6 +102,7 @@ def create_app(config_path: Path | str | None = None, use_adapter: bool = True) 
 
 
 def main() -> int:
+    """Parse server options and run the application with Uvicorn."""
     parser = argparse.ArgumentParser(description="Serve Louisiana Legal AI over HTTP.")
     parser.add_argument("--config", type=Path)
     parser.add_argument("--host", default="127.0.0.1")

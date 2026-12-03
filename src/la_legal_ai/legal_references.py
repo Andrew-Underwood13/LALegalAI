@@ -1,3 +1,5 @@
+"""Extract, resolve, store, and expand Louisiana legal cross-references."""
+
 from __future__ import annotations
 
 import re
@@ -29,6 +31,8 @@ CONSTITUTION_PATTERN = re.compile(
 
 @dataclass(frozen=True)
 class LegalReference:
+    """A normalized citation mention found inside a legal provision."""
+
     citation: str
     reference_type: str
     raw_reference: str
@@ -50,6 +54,7 @@ def roman_to_int(value: str) -> int:
 
 
 def extract_references(text: str) -> list[LegalReference]:
+    """Recognize supported constitutional, statutory, and administrative citations."""
     references: list[LegalReference] = []
     occupied: list[tuple[int, int]] = []
 
@@ -99,6 +104,7 @@ def extract_references(text: str) -> list[LegalReference]:
 
 
 def resolve_reference_citation(citation: str, known_citations: set[str]) -> str | None:
+    """Map a citation mention to an indexed canonical citation when possible."""
     if citation in known_citations:
         return citation
     if citation.startswith("RS "):
@@ -125,6 +131,7 @@ def resolve_reference_citation(citation: str, known_citations: set[str]) -> str 
 
 
 def create_reference_schema(connection: sqlite3.Connection) -> None:
+    """Create the SQLite tables and indexes used by the reference graph."""
     connection.executescript(
         """
         DROP TABLE IF EXISTS cross_references;
@@ -161,6 +168,7 @@ def create_reference_schema(connection: sqlite3.Connection) -> None:
 
 
 def populate_reference_graph(connection: sqlite3.Connection) -> dict[str, Any]:
+    """Rebuild resolved and unresolved citation edges from indexed chunk text."""
     create_reference_schema(connection)
     known_citations = {
         str(row[0])
@@ -257,6 +265,7 @@ def expand_results_with_references(
     max_expanded_results: int = 20,
     include_inbound: bool = False,
 ) -> list[dict[str, Any]]:
+    """Append bounded incoming and outgoing linked provisions to ranked results."""
     if not results or max_expanded_results <= 0:
         return []
     connection.row_factory = sqlite3.Row
@@ -330,4 +339,5 @@ def expand_results_with_references(
 
 
 def references_as_dicts(text: str) -> list[dict[str, Any]]:
+    """Expose extracted references as JSON-serializable dictionaries."""
     return [asdict(reference) for reference in extract_references(text)]

@@ -1,3 +1,5 @@
+"""Validate datasets and train the behavioral QLoRA adapter."""
+
 from __future__ import annotations
 
 import argparse
@@ -12,6 +14,7 @@ from .runtime_config import config_value, load_runtime_config, project_path, wit
 
 
 def normalize_training_record(record: dict[str, Any]) -> list[dict[str, str]]:
+    """Validate one dataset record and return its system-user-assistant messages."""
     messages = record.get("messages")
     if isinstance(messages, list) and messages:
         normalized = []
@@ -48,6 +51,7 @@ def normalize_training_record(record: dict[str, Any]) -> list[dict[str, str]]:
 
 
 def validate_training_file(path: Path) -> int:
+    """Reject malformed training JSONL before allocating model memory."""
     if not path.is_file():
         raise FileNotFoundError(path)
     count = 0
@@ -119,6 +123,7 @@ def _formatted_datasets(load_dataset: Any, tokenizer: Any, train_path: Path, val
 
 
 def _train_transformers(config: dict[str, Any]) -> dict[str, Any]:
+    """Train with the portable Transformers, PEFT, and TRL backend."""
     try:
         import torch
         from datasets import load_dataset
@@ -196,6 +201,7 @@ def _train_transformers(config: dict[str, Any]) -> dict[str, Any]:
 
 
 def _train_unsloth(config: dict[str, Any]) -> dict[str, Any]:
+    """Train with the DGX Spark optimized Unsloth backend."""
     try:
         from unsloth import FastModel
         from datasets import load_dataset
@@ -267,6 +273,7 @@ def _train_unsloth(config: dict[str, Any]) -> dict[str, Any]:
 
 
 def train(config: dict[str, Any]) -> dict[str, Any]:
+    """Validate datasets and dispatch training to the configured backend."""
     backend = str(config_value(config, "training.backend", "transformers")).lower()
     if backend == "unsloth":
         return _train_unsloth(config)

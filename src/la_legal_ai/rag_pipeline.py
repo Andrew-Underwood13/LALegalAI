@@ -1,3 +1,5 @@
+"""Runtime hybrid retrieval with index-consistency and reference expansion checks."""
+
 from __future__ import annotations
 
 import json
@@ -14,7 +16,10 @@ from .vector_index import DEFAULT_MODEL, load_dependencies, load_model
 
 
 class LocalHybridRetriever:
+    """Search synchronized BM25 and FAISS indexes over the Louisiana legal corpus."""
+
     def __init__(self, config: dict[str, Any]) -> None:
+        """Resolve index paths while deferring expensive model and FAISS loading."""
         self.config = config
         self.lexical_index = project_path(config, "paths.lexical_index")
         self.vector_path = project_path(config, "paths.vector_index")
@@ -23,6 +28,7 @@ class LocalHybridRetriever:
         self.vector_index: Any | None = None
 
     def load(self, device: str | None = None) -> None:
+        """Load retrieval resources and reject incomplete or mismatched indexes."""
         for path in (self.lexical_index, self.vector_path, self.manifest_path):
             if not path.is_file():
                 raise FileNotFoundError(path)
@@ -54,6 +60,7 @@ class LocalHybridRetriever:
         expand_references: bool | None = None,
         reference_limit: int | None = None,
     ) -> list[dict[str, Any]]:
+        """Fuse lexical and dense candidates, then optionally add linked provisions."""
         if self.model is None or self.vector_index is None:
             raise RuntimeError("Retriever is not loaded")
         candidate_limit = candidate_limit or int(
@@ -91,6 +98,7 @@ class LocalHybridRetriever:
         return results
 
     def evidence(self, query: str) -> dict[str, Any]:
+        """Retrieve results and convert them into the model-facing evidence contract."""
         return package_evidence(
             query,
             self.retrieve(query),
@@ -99,6 +107,7 @@ class LocalHybridRetriever:
 
 
 def load_retriever(config_path: Path | str | None = None, device: str | None = None) -> LocalHybridRetriever:
+    """Load a ready-to-query retriever from a runtime configuration file."""
     retriever = LocalHybridRetriever(load_runtime_config(config_path))
     retriever.load(device)
     return retriever

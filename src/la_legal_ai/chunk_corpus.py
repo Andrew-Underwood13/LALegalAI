@@ -1,3 +1,5 @@
+"""Convert normalized legal records into hierarchy-aware, validated chunks."""
+
 from __future__ import annotations
 
 import argparse
@@ -39,6 +41,8 @@ LEGAL_BOUNDARY_PATTERN = re.compile(
 
 @dataclass(frozen=True)
 class Span:
+    """A half-open character range within a normalized legal record."""
+
     start: int
     end: int
 
@@ -133,6 +137,7 @@ def is_legal_boundary(line: str) -> bool:
 
 
 def semantic_units(text: str) -> list[Span]:
+    """Group source text at legal-list and structural boundaries."""
     lines = line_spans(text)
     if not lines:
         return []
@@ -149,6 +154,7 @@ def semantic_units(text: str) -> list[Span]:
 
 
 def split_oversized_span(text: str, span: Span, max_tokens: int) -> list[Span]:
+    """Split one semantic unit that cannot fit within the hard token limit."""
     value = text[span.start : span.end]
     if estimate_tokens(value) <= max_tokens:
         return [span]
@@ -185,6 +191,7 @@ def split_oversized_span(text: str, span: Span, max_tokens: int) -> list[Span]:
 
 
 def primary_chunk_spans(text: str, target_tokens: int, max_tokens: int) -> list[Span]:
+    """Assemble semantic units into contiguous chunks under both token budgets."""
     atoms: list[Span] = []
     for unit in semantic_units(text):
         atoms.extend(split_oversized_span(text, unit, max_tokens))
@@ -221,6 +228,7 @@ def overlap_start(
     overlap_tokens: int,
     max_tokens: int,
 ) -> int:
+    """Choose a boundary-aware start position for the next overlap window."""
     if previous_primary is None or overlap_tokens <= 0:
         return primary.start
     primary_tokens = estimate_tokens(text[primary.start : primary.end])
@@ -259,6 +267,7 @@ def overlap_start(
 
 
 def context_prefix(record: dict[str, object]) -> str:
+    """Build compact corpus and hierarchy context for retrieval embeddings."""
     corpus = str(record.get("corpus") or "")
     fields = [("Corpus", CORPUS_LABELS.get(corpus, corpus))]
     for label, key in (
@@ -277,6 +286,7 @@ def context_prefix(record: dict[str, object]) -> str:
 
 
 def record_is_retrieval_eligible(record: dict[str, object]) -> bool:
+    """Exclude navigation-only and non-substantive records from retrieval."""
     if record.get("unit_type") != "section":
         return False
     return normalized_text(record.get("text")).casefold() != normalized_text(
@@ -290,6 +300,7 @@ def chunk_record(
     max_tokens: int,
     overlap_tokens: int,
 ) -> list[dict[str, object]]:
+    """Create stable, overlapping chunks for one normalized legal record."""
     text = str(record.get("text") or "")
     if not text:
         return []
@@ -337,6 +348,7 @@ def chunk_record(
 
 
 def validate_record_chunks(record: dict[str, object], chunks: list[dict[str, object]]) -> None:
+    """Verify coverage, ordering, identity, and source-span invariants."""
     text = str(record.get("text") or "")
     if not text:
         if chunks:
@@ -378,6 +390,7 @@ def chunk_corpora(
     max_tokens: int,
     overlap_tokens: int,
 ) -> dict[str, object]:
+    """Chunk every corpus and atomically publish JSONL plus an audit manifest."""
     if not 0 <= overlap_tokens < target_tokens <= max_tokens:
         raise ValueError("Require 0 <= overlap < target <= maximum tokens")
 

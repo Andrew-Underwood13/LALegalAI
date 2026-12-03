@@ -24,6 +24,13 @@ __pycache__/
 /indexes/
 /vector_store/
 /artifacts/
+/unsloth_compiled_cache/
+
+# Generated evaluation detail; retain compact summaries and completed review exports
+/reports/evaluation/*.jsonl
+/reports/evaluation/*.log
+/reports/evaluation/comparison/manual_review.html
+/reports/evaluation/comparison/manual_review.csv
 
 # Model and training outputs
 /models/

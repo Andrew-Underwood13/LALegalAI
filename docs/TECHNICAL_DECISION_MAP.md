@@ -1,8 +1,8 @@
 # Louisiana Legal AI: Technical Decision Map
 
-## Current stopping point
+## Current state
 
-The project has completed source collection, normalization, automated validation, manual corpus review, parser repair, hierarchy-aware chunking, BM25 indexing, embedding-model selection, full tokenizer verification, legal cross-reference extraction, deterministic evidence validation, corpus change reporting, and the PostgreSQL/pgvector deployment path. The full vector generation run is intentionally waiting for the NVIDIA project PC. Evaluation-question authoring and model fine-tuning are also deliberately deferred at the student's request.
+The project has completed source collection, normalization, automated validation, manual corpus review, parser repair, hierarchy-aware chunking, BM25 indexing, full Qwen embedding generation, hybrid retrieval, legal cross-reference expansion, deterministic evidence validation, reviewed dataset preparation, three-epoch behavioral QLoRA training, and paired base-versus-tuned RAG evaluation. The remaining research task is manual claim-to-evidence review of the 40 paired held-out questions; the remaining engineering task is final demo verification.
 
 ```mermaid
 flowchart TD
@@ -34,12 +34,13 @@ flowchart TD
     T --> U
     U --> V[SQLite FTS5 BM25 index]
     V --> W[Qwen tokenizer audit]
-    W --> X[FAISS and hybrid pipeline smoke test]
+    W --> X[Full 116064-vector FAISS index]
     X --> Y[Legal cross-reference graph]
     Y --> Z[Evidence and citation contract]
-    Z --> AA[PostgreSQL and pgvector handoff]
-    AA --> AB[Current stopping point]
-    AB --> AC[Next: full GPU vector build]
+    Z --> AA[Reviewed train validation and evaluation split]
+    AA --> AB[Qwen3 30B MoE QLoRA]
+    AB --> AC[Base versus tuned RAG evaluation]
+    AC --> AD[Pilot browser application]
 ```
 
 ## 1. Scope decisions
@@ -156,7 +157,7 @@ The chunking estimate remains independent of one vendor tokenizer, but the compl
 
 - All three scraper validation reports pass.
 - The final corpus audit has zero errors and eight documented source warnings.
-- All 65 automated scraper, audit, chunking, retrieval, evidence, DGX runtime, update, and deployment tests pass.
+- All automated scraper, audit, chunking, retrieval, evidence, DGX runtime, evaluation, update, and deployment tests pass.
 - Chunk generation fails on coverage gaps, text/span mismatches, duplicate chunk IDs, or chunks above the configured maximum.
 - Generated corpora and chunks are ignored by Git; compact audit and chunk manifests are retained for reproducibility evidence.
 - The SQLite retrieval index contains exactly 116,064 metadata and FTS rows from the current chunk hash.
@@ -171,38 +172,45 @@ The chunking estimate remains independent of one vendor tokenizer, but the compl
 | Lexical weighting | Citation `8`, hierarchy context `3`, legal text `1` | Exact citations and source hierarchy should outrank incidental body-text matches. |
 | Embedding model | `Qwen/Qwen3-Embedding-0.6B` | Apache-2.0 model, 1,024-dimensional output, instruction-aware queries, long context, and a size suitable for the project PC. |
 | Token ceiling | 1,536 actual Qwen tokens | Full audit measured median 431, p99 826, and maximum 1,227, leaving headroom with no truncation. |
-| Laptop vector smoke test | Exact FAISS `IndexFlatIP` over normalized vectors | Proves the embedding and hybrid pipeline without requiring a database or committing a generated index. |
+| Vector index | Exact FAISS `IndexFlatIP` over all 116,064 normalized vectors | Preserves maximum recall for the pilot-sized corpus and gives a reproducible baseline before approximate indexing. |
 | Durable vector store | PostgreSQL with `pgvector`, using `vector(1024)` and cosine distance | Keeps chunks, vectors, references, corpus versions, and query logs together while supporting exact search and an optional HNSW index. |
 | Durable identity | Stable `chunk_id`, independent of SQLite or PostgreSQL row numbers | Embeddings remain associated with the correct text across computers and database reloads. |
 | Hybrid combination | Reciprocal-rank fusion with rank constant 60 | Combines BM25 and dense ranks without pretending their raw scores share a scale. |
 | Publication safety | Atomic SQLite/FAISS output plus source hash and count checks | Stale, partial, or mismatched indexes are rejected instead of queried. |
 
-The SQLite BM25/reference index is complete and about 481 MB. A real CPU smoke test produced valid 1,024-dimensional normalized vectors and an exact FAISS index, but eight chunks took several minutes. The full 116,064-vector build is therefore deferred to the NVIDIA PC. The PostgreSQL embedding job commits every batch, records progress, and resumes by selecting only missing or stale embeddings.
+The SQLite BM25/reference index is complete and about 481 MB. The DGX Spark generated the complete 116,064-vector, 1,024-dimensional FAISS index with `Qwen/Qwen3-Embedding-0.6B`; its committed manifest records the chunk hash, vector count, model, and index SHA-256. The PostgreSQL embedding path remains optional because FAISS is sufficient for the pilot and demonstration.
 
-## 10. Decisions deliberately left for the next phase
+## 10. Model and evaluation decisions
 
 ```mermaid
 flowchart LR
-    A[Validated chunks] --> B[Completed BM25 index]
-    A --> C[Completed Qwen tokenizer audit]
-    C --> D[Full pgvector load on NVIDIA PC]
-    B --> E[Hybrid retrieval]
-    D --> E
-    E --> I[Reranking]
-    I --> J[Retrieval evaluation set]
-    J --> K[Base SLM plus RAG]
-    K --> L[Behavioral QLoRA fine-tuning]
-    L --> M[Four-configuration hallucination evaluation]
-    M --> N[Pilot application]
+    A[Validated chunks] --> B[BM25 and Qwen embeddings]
+    B --> C[Hybrid retrieval and reference expansion]
+    C --> D[Evidence contract]
+    D --> E[Qwen3 30B A3B base plus RAG]
+    E --> F[Three-epoch behavioral QLoRA]
+    F --> G[40-question paired evaluation]
+    G --> H[Automatic structure and abstention metrics]
+    G --> I[Manual claim-to-evidence review]
+    H --> J[Pilot application]
+    I --> J
 ```
 
-Still undecided or intentionally deferred:
+Current experimental result:
 
-- Reranker model and top-k settings.
-- Retrieval and answer evaluation datasets.
-- Base SLM size, final QLoRA configuration, and training hardware.
-- Final user interface and model-serving runtime.
-- Scheduling policy for running source updates after legislative sessions.
+- Base plus RAG completed 39 of 40 questions; one response failed to produce a JSON object.
+- Fine-tuned plus RAG completed all 40 questions.
+- Attempted-question citation-contract validity increased from 18/40 (45.0%) to 37/40 (92.5%).
+- The paired result contained 20 improvements and one regression.
+- Abstention accuracy was 33/40 (82.5%) in both conditions.
+- Manual support review remains necessary before describing these results as a hallucination reduction.
+
+Deliberately outside the pilot scope:
+
+- Production legal validation or attorney certification.
+- Multi-user deployment, authentication, and service-level guarantees.
+- A separately trained reranker or comparison across multiple foundational models.
+- Automatic legislative-session scheduling; the change-detection pipeline itself is implemented.
 
 ## 11. Main implementation evidence
 
@@ -216,6 +224,10 @@ Still undecided or intentionally deferred:
 - `src/la_legal_ai/search_legal_index.py`: inspectable command-line BM25 search.
 - `src/la_legal_ai/legal_references.py`: normalized legal-citation extraction and graph expansion.
 - `src/la_legal_ai/evidence_contract.py`: grounded answer schema and deterministic provenance validation.
+- `src/la_legal_ai/train_qlora.py`: Unsloth QLoRA training and smoke-test workflow.
+- `src/la_legal_ai/evaluate_model.py`: resumable held-out base or tuned evaluation.
+- `src/la_legal_ai/evaluation_report.py`: paired metrics, confidence intervals, and manual-review interface.
+- `src/la_legal_ai/release_manifest.py`: final dataset, index, adapter, and evaluation hashing.
 - `src/la_legal_ai/corpus_change_report.py`: validated before/after source change reporting.
 - `src/la_legal_ai/postgres_store.py`: PostgreSQL/pgvector migration, loading, and vector search adapter.
 - `src/la_legal_ai/embed_postgres.py`: resumable, database-checkpointed GPU embedding job.

@@ -1,3 +1,5 @@
+"""Collect, normalize, validate, and publish Louisiana legal source corpora."""
+
 from __future__ import annotations
 
 import argparse
@@ -45,6 +47,8 @@ DEFAULT_HEADERS = {
 
 @dataclass(frozen=True)
 class Source:
+    """A discovered official source document and its navigation context."""
+
     corpus: str
     url: str
     title: str = ""
@@ -118,6 +122,7 @@ def validate_records(
     full_run: bool,
     discovered_top_level: int | None = None,
 ) -> tuple[list[dict[str, object]], dict[str, object]]:
+    """Enforce corpus identity, completeness, duplication, and content checks."""
     errors: list[str] = []
     warnings: list[str] = []
     deduplicated: list[dict[str, object]] = []
@@ -278,6 +283,7 @@ def cache_extension(url: str) -> str:
 
 
 def fetch(session: requests.Session, url: str, raw_dir: Path, delay: float) -> bytes:
+    """Return cached source bytes or download and persist them with polite delay."""
     cache_path = raw_dir / f"{url_key(url)}{cache_extension(url)}"
     if cache_path.exists():
         return cache_path.read_bytes()
@@ -459,6 +465,7 @@ def crawl_legis(
     delay: float,
     max_pages: int | None,
 ) -> None:
+    """Traverse a Legislature corpus, normalize legal units, and validate output."""
     start_source = Source(corpus=corpus, url=start_url, title=corpus)
     queue: deque[Source] = deque([start_source])
     seen: set[str] = set()
@@ -541,6 +548,7 @@ def crawl_legis(
 
 
 def build_legis_record(corpus: str, url: str, parent_url: str, title: str, text: str) -> dict[str, object]:
+    """Build one stable normalized Constitution or Revised Statutes record."""
     citation = detect_citation(title, text)
     if corpus == "revised_statutes":
         citation = normalize_revised_statute_citation(citation)
@@ -566,6 +574,7 @@ def build_legis_record(corpus: str, url: str, parent_url: str, title: str, text:
 
 
 def parse_legis_metadata(corpus: str, citation: str, title: str, text: str) -> dict[str, str]:
+    """Derive hierarchy and heading metadata from a legislative document."""
     metadata = {
         "title_number": "",
         "article": "",
@@ -800,6 +809,7 @@ def scrape_lac(
     max_pages: int | None,
     workers: int,
 ) -> None:
+    """Download Administrative Code DOCX files and publish section-level records."""
     sources = lac_docx_sources(session, raw_dir, delay)
     if max_pages is not None:
         sources = sources[:max_pages]
@@ -957,10 +967,12 @@ def docx_table_lines(
 
 
 def extract_docx_text(docx_bytes: bytes) -> str:
+    """Linearize DOCX paragraphs and tables into retrieval-preserving text."""
     return "\n".join(extract_docx_paragraphs(docx_bytes))
 
 
 def split_lac_records(source: Source, paragraphs: list[str]) -> list[dict[str, object]]:
+    """Reconstruct Administrative Code hierarchy and section records from DOCX blocks."""
     body = drop_lac_front_toc(paragraphs)
     has_section_markers = any(line.startswith(LAC_SECTION_MARKER) for line in body)
     title_number = detect_lac_title_number(source.title, body)
@@ -1149,6 +1161,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    """Parse scraper options and run the selected Louisiana legal corpora."""
     args = parse_args()
     paths = ensure_dirs(args.out_dir)
 
